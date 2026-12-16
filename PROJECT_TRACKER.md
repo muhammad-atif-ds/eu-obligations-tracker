@@ -12,8 +12,8 @@
 | Item | Value |
 |---|---|
 | Current phase | Phase 1 — MVP |
-| Current milestone | M1.1 — Setup & data exploration |
-| Overall progress | 0 / 16 milestones |
+| Current milestone | M1.2 — Ingestion (not started) |
+| Overall progress | 1 / 16 milestones |
 | Open issues | 0 |
 
 **Status legend:** ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked
@@ -25,14 +25,14 @@
 
 | ID | Milestone | Status | Started | Done |
 |---|---|---|---|---|
-| M1.1 | Setup & data exploration | 🟨 | 2026-12-16 | |
+| M1.1 | Setup & data exploration | ✅ | 2026-12-16 | 2026-12-16 |
 | M1.2 | Ingestion (fetch + store raw) | ⬜ | | |
 | M1.3 | Parsing into articles & sentences | ⬜ | | |
 | M1.4 | Obligation extraction with spaCy rules | ⬜ | | |
 | M1.5 | Dashboard + end-to-end run | ⬜ | | |
 
 **M1.1 — Setup & data exploration**
-- [ ] Create GitHub repo, Python venv, folder structure *(venv and folders done; first commit and GitHub repo still to do)*
+- [x] Create GitHub repo, Python venv, folder structure
 - [x] Test EUR-Lex SPARQL endpoint queries
 - [x] Understand CELEX IDs and available file formats
 - [x] Choose one policy domain (e.g. environment)
@@ -166,3 +166,4 @@
 |---|---|
 | 2026-12-16 | Tracker created. Starting Phase 1 — M1.1. |
 | 2026-12-16 | Project skeleton and exploration notebook work. Domain: environment (`ENV`), 124 directives in force, all available as XHTML or HTML. Left for M1.1: first commit and GitHub repo. |
+| 2026-12-16 | M1.1 done. Code is on GitHub, and a fresh clone installs, passes the tests and runs the notebook. Next: M1.2 ingestion. |
