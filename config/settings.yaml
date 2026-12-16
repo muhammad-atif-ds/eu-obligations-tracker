@@ -26,6 +26,5 @@ fetching:
 
 paths:
   bronze: "data/bronze"
-  silver: "data/silver"
-  gold: "data/gold"
+  database: "data/tracker.duckdb"   # one DuckDB file with a "silver" and a "gold" schema
   labels: "data/labels"
