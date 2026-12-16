@@ -1,0 +1,27 @@
+# All project settings live here, so nothing is hard-coded in the Python files.
+
+sources:
+  sparql_endpoint: "https://publications.europa.eu/webapi/rdf/sparql"
+  # Full texts. We use CELLAR because the EUR-Lex website blocks scripts.
+  text_url: "http://publications.europa.eu/resource/celex/{celex_id}"
+  # Tried in this order: newer acts have XHTML, older ones only HTML.
+  text_formats:
+    - "application/xhtml+xml"
+    - "text/html"
+  language: "eng"
+
+domain:
+  name: "environment"
+  subject_matter: "ENV"     # EUR-Lex subject matter code
+  resource_type: "DIR"      # directives only (not delegated/implementing)
+  in_force_only: true
+
+fetching:
+  delay_seconds: 1          # wait between requests, to be polite
+  timeout_seconds: 60
+
+paths:
+  bronze: "data/bronze"
+  silver: "data/silver"
+  gold: "data/gold"
+  labels: "data/labels"
