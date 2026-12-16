@@ -12,9 +12,9 @@
 | Item | Value |
 |---|---|
 | Current phase | Phase 1 — MVP |
-| Current milestone | M1.3 — Parsing (not started) |
-| Overall progress | 2 / 16 milestones |
-| Open issues | 0 |
+| Current milestone | M1.4 — only the label review is left |
+| Overall progress | 4 / 16 milestones |
+| Open issues | 1 |
 
 **Status legend:** ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked
 
@@ -27,9 +27,9 @@
 |---|---|---|---|---|
 | M1.1 | Setup & data exploration | ✅ | 2026-12-16 | 2026-12-16 |
 | M1.2 | Ingestion (fetch + store raw) | ✅ | 2026-12-16 | 2026-12-16 |
-| M1.3 | Parsing into articles & sentences | ⬜ | | |
-| M1.4 | Obligation extraction with spaCy rules | ⬜ | | |
-| M1.5 | Dashboard + end-to-end run | ⬜ | | |
+| M1.3 | Parsing into articles & sentences | ✅ | 2026-12-16 | 2026-12-16 |
+| M1.4 | Obligation extraction with rules (plain Python, see issue 5) | 🟨 | 2026-12-16 | |
+| M1.5 | Dashboard + end-to-end run | ✅ | 2026-12-16 | 2026-12-16 |
 
 **M1.1 — Setup & data exploration**
 - [x] Create GitHub repo, Python venv, folder structure
@@ -46,21 +46,21 @@
 - [x] Incremental load (only new acts)
 
 **M1.3 — Parsing**
-- [ ] Split texts into articles / paragraphs / sentences
-- [ ] Clean tables in DuckDB (`acts`, `sentences`)
-- [ ] Basic checks: no empty texts, no duplicates
+- [x] Split texts into articles / paragraphs / sentences
+- [x] Clean tables in DuckDB (`acts`, `sentences`)
+- [x] Basic checks: no empty texts, no duplicates
 
 **M1.4 — Obligation extraction**
-- [ ] spaCy patterns ("shall", "must", "Member States shall…")
-- [ ] Tag: who / type / deadline
-- [ ] Hand-label ~100 sentences
-- [ ] Measure precision & recall
+- [x] Patterns ("shall", "must", "Member States shall…") *(plain Python instead of spaCy)*
+- [x] Tag: who / type / deadline
+- [ ] Hand-label ~100 sentences *(300 labelled by Claude; Atif still has to check at least the 100 test sentences)*
+- [x] Measure precision & recall *(preliminary: 0.97 / 1.00, until the labels are checked)*
 
 **M1.5 — Dashboard + end-to-end**
-- [ ] `main.py` runs the full pipeline
-- [ ] Streamlit dashboard (obligations per domain, per year)
-- [ ] README v1
-- [ ] ✅ **MVP complete**
+- [x] `main.py` runs the full pipeline
+- [x] Streamlit dashboard (obligations per domain, per year)
+- [x] README v1
+- [ ] ✅ **MVP complete** *(everything runs; waiting for the label review in M1.4)*
 
 ---
 
@@ -158,6 +158,8 @@
 | 2 | 2026-12-16 | M1.1 | SPARQL lookup of one CELEX ID was slow and timed out (44–54 s, limit 60 s) | Solved | Put the exact ID in the query pattern instead of using `FILTER(STR(...))`: 0.2 s |
 | 3 | 2026-12-16 | M1.1 | `MIN`/`MAX` on dates gave wrong results on the endpoint | Solved | Calculate them in pandas |
 | 4 | 2026-12-16 | M1.2 | Windows Smart App Control blocked a `pyarrow` file the first time it was loaded, so one test failed | Solved | It loaded on every later try; no security settings changed. If it returns, run the command again |
+| 5 | 2026-12-16 | M1.4 | Smart App Control keeps blocking spaCy files, also with an older release | Open | Rules written in plain Python instead. Security settings not changed. Decide before Phase 3 if spaCy is still needed |
+| 6 | 2026-12-16 | M1.4 | The first test sentences were read before the rules were written, so the test was not fair | Solved | Moved them to the development set and drew 100 new sentences after the rules were finished |
 
 ---
 
@@ -169,3 +171,6 @@
 | 2026-12-16 | Project skeleton and exploration notebook work. Domain: environment (`ENV`), 124 directives in force, all available as XHTML or HTML. Left for M1.1: first commit and GitHub repo. |
 | 2026-12-16 | M1.1 done. Code is on GitHub, and a fresh clone installs, passes the tests and runs the notebook. Next: M1.2 ingestion. |
 | 2026-12-16 | M1.2 done. 124 directives and their texts (59 MB) saved to bronze in 205 s; a second run takes 2 s and downloads nothing. To decide before M1.4: use consolidated versions or not. Next: M1.3 parsing. |
+| 2026-12-16 | M1.3 done: 13,888 sentences in DuckDB, article counts match the official markup. |
+| 2026-12-16 | M1.4 rules find 8,459 candidate obligations. Used the texts as adopted, not consolidated versions, and marked amendment text so it can be filtered out. Left: check the labels. |
+| 2026-12-16 | M1.5 done: `main.py` and the dashboard work. Nothing pushed since M1.1. |

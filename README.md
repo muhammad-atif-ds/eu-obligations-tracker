@@ -14,17 +14,56 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-## Download the data
+## Run the pipeline
 
 ```powershell
-.\.venv\Scripts\python.exe -m src.ingest.run
+.\.venv\Scripts\python.exe main.py
 ```
 
-This saves the list of directives and their full texts to `data/bronze/`. The first run takes about
-3.5 minutes, because it waits 1 second between requests. Later runs only download new directives.
-Add `--force` to download every text again.
+| Step | What it does | Result |
+|---|---|---|
+| 1. Ingest | Downloads the list of directives and their texts | `data/bronze/` |
+| 2. Parse | Splits the texts into articles and sentences | `silver.acts`, `silver.sentences` |
+| 3. Extract | Finds obligations with text rules | `gold.obligations`, `gold.obligations_per_act` |
 
-The domain, waiting time and folders are set in `config/settings.yaml`.
+The silver and gold tables are in one DuckDB file, `data/tracker.duckdb`. The first run takes about
+4 minutes, because it waits 1 second between requests. Later runs only download new directives and
+take about 15 seconds. Use `--skip-download` to work offline with the files you already have.
+
+Each step can also run alone: `python -m src.ingest.run`, `python -m src.parse.run` and
+`python -m src.extract.run`. The settings are in `config/settings.yaml`.
+
+## Open the dashboard
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run dashboard/app.py
+```
+
+Then open http://localhost:8501 in your browser.
+
+## Results so far
+
+124 environment directives give 13,888 sentences and **8,459 candidate obligations**.
+
+Scores on 100 random sentences that were not used to write the rules:
+
+| Precision | Recall | Right addressee | Right type |
+|---|---|---|---|
+| 0.97 | 1.00 | 0.96 | 0.89 |
+
+**These scores are preliminary and probably too high.** An AI assistant (Claude) made both the rules
+and the labels, and no person has checked the labels yet. See
+[data/labels/README.md](data/labels/README.md). To calculate them again:
+`python -m src.extract.evaluate test`.
+
+## Known limits
+
+- Only the articles are used, not the introductions ("recitals") or annexes.
+- Texts are as first adopted. Later changes are in separate amending directives, so an obligation
+  can be counted twice. The dashboard can hide amendments.
+- There is at most one obligation per sentence, also when a sentence has a list of duties.
+- In about 4 of 10 obligations the sentence does not name who must act, for example "It shall be
+  made public".
 
 ## Run the checks
 
