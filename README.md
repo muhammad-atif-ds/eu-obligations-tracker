@@ -14,6 +14,18 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
+## Download the data
+
+```powershell
+.\.venv\Scripts\python.exe -m src.ingest.run
+```
+
+This saves the list of directives and their full texts to `data/bronze/`. The first run takes about
+3.5 minutes, because it waits 1 second between requests. Later runs only download new directives.
+Add `--force` to download every text again.
+
+The domain, waiting time and folders are set in `config/settings.yaml`.
+
 ## Run the checks
 
 ```powershell
