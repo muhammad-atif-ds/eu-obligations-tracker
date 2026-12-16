@@ -9,6 +9,8 @@ sources:
     - "application/xhtml+xml"
     - "text/html"
   language: "eng"
+  # Page for humans to open in a browser. Stored with each act, never downloaded.
+  act_page: "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:{celex_id}"
 
 domain:
   name: "environment"
@@ -19,6 +21,8 @@ domain:
 fetching:
   delay_seconds: 1          # wait between requests, to be polite
   timeout_seconds: 60
+  max_retries: 3            # extra attempts after the first one fails
+  backoff_seconds: 2        # wait 2 s, then 4 s, then 8 s between attempts
 
 paths:
   bronze: "data/bronze"

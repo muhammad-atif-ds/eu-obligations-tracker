@@ -1,15 +1,6 @@
 """Check that the settings file loads and contains sensible values."""
 
-from pathlib import Path
-
-import yaml
-
-SETTINGS_FILE = Path(__file__).parents[1] / "config" / "settings.yaml"
-
-
-def load_settings() -> dict:
-    """Read settings.yaml into a dictionary."""
-    return yaml.safe_load(SETTINGS_FILE.read_text(encoding="utf-8"))
+from src.utils.config import load_settings
 
 
 def test_settings_have_all_sections() -> None:
