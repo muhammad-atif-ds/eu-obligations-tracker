@@ -12,6 +12,9 @@ pandas==3.1.2
 pyarrow==26.0.1
 duckdb==2.0.1
 
+# Dashboard
+streamlit==1.68.0
+
 # Notebooks (exploration only)
 ipykernel==7.4.0
 

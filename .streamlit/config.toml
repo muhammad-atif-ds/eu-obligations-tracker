@@ -1,0 +1,5 @@
+[browser]
+gatherUsageStats = false  # don't send usage data to Streamlit
+
+[server]
+headless = true  # don't ask for an email address on the first start
