@@ -19,6 +19,13 @@ def save_table(database: Path, table: str, rows: pd.DataFrame) -> None:
     logger.info("Saved %s rows to %s", len(rows), table)
 
 
+def run_sql_file(database: Path, sql_file: Path) -> None:
+    """Run a file from the sql/ folder."""
+    with duckdb.connect(str(database)) as connection:
+        connection.execute(sql_file.read_text(encoding="utf-8"))
+    logger.info("Ran %s", sql_file.name)
+
+
 def read_table(database: Path, query: str) -> pd.DataFrame:
     """Run a SELECT query and return the result."""
     with duckdb.connect(str(database), read_only=True) as connection:
