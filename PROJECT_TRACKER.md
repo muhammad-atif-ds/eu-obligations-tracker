@@ -12,8 +12,8 @@
 | Item | Value |
 |---|---|
 | Current phase | Phase 1 — MVP |
-| Current milestone | M1.2 — Ingestion (not started) |
-| Overall progress | 1 / 16 milestones |
+| Current milestone | M1.3 — Parsing (not started) |
+| Overall progress | 2 / 16 milestones |
 | Open issues | 0 |
 
 **Status legend:** ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked
@@ -26,7 +26,7 @@
 | ID | Milestone | Status | Started | Done |
 |---|---|---|---|---|
 | M1.1 | Setup & data exploration | ✅ | 2026-12-16 | 2026-12-16 |
-| M1.2 | Ingestion (fetch + store raw) | ⬜ | | |
+| M1.2 | Ingestion (fetch + store raw) | ✅ | 2026-12-16 | 2026-12-16 |
 | M1.3 | Parsing into articles & sentences | ⬜ | | |
 | M1.4 | Obligation extraction with spaCy rules | ⬜ | | |
 | M1.5 | Dashboard + end-to-end run | ⬜ | | |
@@ -39,11 +39,11 @@
 - [x] Notebook: fetch a list of directives for that domain
 
 **M1.2 — Ingestion**
-- [ ] Script to fetch directive metadata
-- [ ] Script to download full texts
-- [ ] Save raw data as Parquet (bronze)
-- [ ] Error handling + retries
-- [ ] Incremental load (only new acts)
+- [x] Script to fetch directive metadata
+- [x] Script to download full texts
+- [x] Save raw data as Parquet (bronze) *(directive list as Parquet, texts as original files)*
+- [x] Error handling + retries
+- [x] Incremental load (only new acts)
 
 **M1.3 — Parsing**
 - [ ] Split texts into articles / paragraphs / sentences
@@ -157,6 +157,7 @@
 | 1 | 2026-12-16 | M1.1 | EUR-Lex website answers scripts with status 202 and no law text | Solved | Download texts from CELLAR (`publications.europa.eu`) instead |
 | 2 | 2026-12-16 | M1.1 | SPARQL lookup of one CELEX ID was slow and timed out (44–54 s, limit 60 s) | Solved | Put the exact ID in the query pattern instead of using `FILTER(STR(...))`: 0.2 s |
 | 3 | 2026-12-16 | M1.1 | `MIN`/`MAX` on dates gave wrong results on the endpoint | Solved | Calculate them in pandas |
+| 4 | 2026-12-16 | M1.2 | Windows Smart App Control blocked a `pyarrow` file the first time it was loaded, so one test failed | Solved | It loaded on every later try; no security settings changed. If it returns, run the command again |
 
 ---
 
@@ -167,3 +168,4 @@
 | 2026-12-16 | Tracker created. Starting Phase 1 — M1.1. |
 | 2026-12-16 | Project skeleton and exploration notebook work. Domain: environment (`ENV`), 124 directives in force, all available as XHTML or HTML. Left for M1.1: first commit and GitHub repo. |
 | 2026-12-16 | M1.1 done. Code is on GitHub, and a fresh clone installs, passes the tests and runs the notebook. Next: M1.2 ingestion. |
+| 2026-12-16 | M1.2 done. 124 directives and their texts (59 MB) saved to bronze in 205 s; a second run takes 2 s and downloads nothing. To decide before M1.4: use consolidated versions or not. Next: M1.3 parsing. |
