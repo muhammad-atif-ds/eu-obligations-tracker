@@ -1,0 +1,50 @@
+# Runs on every push and pull request: lint, tests, and the Airflow image with its DAG tests.
+# The tests use small examples, so no EU data or internet downloads are needed.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read  # the jobs only read the code
+
+jobs:
+  checks:
+    name: Lint and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip  # reuse downloaded packages from earlier runs
+
+      - name: Install packages
+        run: pip install -r requirements.txt
+
+      - name: Lint
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Tests
+        run: pytest
+
+  airflow:
+    name: Airflow image and DAG tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the image
+        run: docker compose build
+
+      - name: DAG tests
+        run: |
+          # Folders the containers write to; Docker would otherwise create them owned by root
+          mkdir -p airflow/logs airflow/config
+          chmod 777 airflow/logs airflow/config
+          docker compose run --rm --no-deps -e PYTHONDONTWRITEBYTECODE=1 airflow-scheduler \
+            python -m pytest -p no:cacheprovider /opt/project/tests/test_dag.py
