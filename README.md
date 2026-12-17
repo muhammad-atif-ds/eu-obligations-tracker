@@ -1,5 +1,7 @@
 # EU Obligations Tracker for Flanders
 
+[![CI](https://github.com/muhammad-atif-ds/eu-obligations-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/muhammad-atif-ds/eu-obligations-tracker/actions/workflows/ci.yml)
+
 A data engineering pipeline that downloads EU environment directives from EUR-Lex, finds the
 sentences that create obligations, and shows them in a dashboard.
 
@@ -8,7 +10,7 @@ requires ("gold-plating"). That comparison is planned for Phase 4.
 
 Results are **candidates for human review**, not legal advice.
 
-**Status:** Phase 1 (MVP) is complete. Phase 2 is in progress: dbt and Airflow are done, CI is next. See [PROJECT_TRACKER.md](PROJECT_TRACKER.md).
+**Status:** Phase 1 (MVP) and Phase 2 (dbt, Airflow, Docker and CI) are complete. Phase 3, smarter extraction, is next. See [PROJECT_TRACKER.md](PROJECT_TRACKER.md).
 
 ![Dashboard with filters, totals and obligations per year](docs/dashboard.png)
 
@@ -75,7 +77,7 @@ all tables, run this and open `dbt/target/static_index.html`:
 ## Run it every day with Airflow
 
 [Airflow](https://airflow.apache.org) runs the same four steps every day at 7:00, in Docker. It needs
-[Docker Desktop](https://www.docker.com/products/docker-desktop/).
+[Docker Desktop](https://www.docker.com/products/docker-desktop/). One command starts Airflow and the dashboard:
 
 ```powershell
 docker compose up -d
@@ -83,7 +85,8 @@ docker compose up -d
 
 The first start builds the image and takes a few minutes. Then open http://localhost:8080 and sign
 in as `admin`. Airflow creates the password and saves it in `airflow/config/passwords.json`.
-Switch on the `eu_obligations` DAG, or press the trigger button to run it now.
+Switch on the `eu_obligations` DAG, or press the trigger button to run it now. The dashboard is on
+http://localhost:8501.
 
 ```mermaid
 flowchart LR
@@ -95,11 +98,11 @@ flowchart LR
 - Days when the laptop was off are skipped, not run later.
 
 The tasks write to the same `data/tracker.duckdb`, so the dashboard shows their results.
-Stop Airflow with `docker compose down`. DuckDB lets only one program use the file while it is
+Stop everything with `docker compose down`. DuckDB lets only one program use the file while it is
 being written, so if the dashboard reloads during a run (about 30 seconds), it shows an error.
 Reload it after the run.
 
-## Open the dashboard
+## Open the dashboard without Docker
 
 ```powershell
 .\.venv\Scripts\python.exe -m streamlit run dashboard/app.py
@@ -144,7 +147,8 @@ follows are in [CLAUDE.md](CLAUDE.md).
 .\.venv\Scripts\python.exe -m ruff check .
 ```
 
-The DAG tests need Airflow, so they run inside Docker:
+GitHub Actions runs the same checks on every push, plus the DAG tests in the Airflow image. The
+badge at the top shows the result. The DAG tests need Airflow, so on a laptop they run inside Docker:
 
 ```powershell
 docker compose run --rm --no-deps airflow-scheduler python -m pytest /opt/project/tests/test_dag.py

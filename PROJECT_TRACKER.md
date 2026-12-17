@@ -12,7 +12,7 @@
 | Item | Value |
 |---|---|
 | Current phase | Phase 2 — Production-ready pipeline |
-| Current milestone | M2.3 — Docker + CI (not started) |
+| Current milestone | M2.3 — Docker + CI (in progress) |
 | Overall progress | 7 / 16 milestones |
 | Open issues | 0 |
 
@@ -72,7 +72,7 @@
 |---|---|---|---|---|
 | M2.1 | dbt models, tests & docs | ✅ | 2026-12-17 | 2026-12-17 |
 | M2.2 | Airflow DAG + daily schedule | ✅ | 2026-12-17 | 2026-12-17 |
-| M2.3 | Docker + GitHub Actions CI | ⬜ | | |
+| M2.3 | Docker + GitHub Actions CI | 🟨 | 2026-12-17 | |
 
 **M2.1 — dbt**
 - [x] Set up dbt-core + dbt-duckdb
@@ -86,7 +86,7 @@
 - [x] Retries, daily schedule, alerts on failure *(2 retries, 7:00 every day, failures in `data/alerts.log`)*
 
 **M2.3 — Docker + CI**
-- [ ] Dockerfile / docker-compose for the full stack
+- [x] Dockerfile / docker-compose for the full stack *(Airflow and the dashboard, 6 services)*
 - [ ] GitHub Actions: lint + tests on each push
 
 ---
