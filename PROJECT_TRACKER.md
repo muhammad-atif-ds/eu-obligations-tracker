@@ -162,8 +162,7 @@
 | 4 | 2026-12-16 | M1.2 | Windows Smart App Control blocked a `pyarrow` file the first time it was loaded, so one test failed | Solved | It loaded on every later try; no security settings changed. If it returns, run the command again |
 | 5 | 2026-12-16 | M1.4 | Smart App Control keeps blocking spaCy files, also with an older release | Solved | Decided on 2026-12-17 to use plain Python regex. Security settings not changed. spaCy comes back only if the accuracy check in M1.4 is not good enough |
 | 6 | 2026-12-16 | M1.4 | The first test sentences were read before the rules were written, so the test was not fair | Solved | Moved them to the development set and drew 100 new sentences after the rules were finished |
-| 7 | 2026-12-17 | M1.4 | The tracker was edited from an old copy, which reset the progress to 0 | Solved | Restored it from Git and merged the new edits |
-| 8 | 2026-12-17 | M1.4 | Deadlines in hours ("not later than 48 hours") were not found | Solved | Added hours to the deadline rule, with tests. 3 obligations got a deadline (1,364 → 1,367) |
+| 7 | 2026-12-17 | M1.4 | Deadlines in hours ("not later than 48 hours") were not found | Solved | Added hours to the deadline rule, with tests. 3 obligations got a deadline (1,364 → 1,367) |
 
 ---
 
@@ -177,7 +176,7 @@
 | 2026-12-16 | M1.2 done. 124 directives and their texts (59 MB) saved to bronze in 205 s; a second run takes 2 s and downloads nothing. To decide before M1.4: use consolidated versions or not. Next: M1.3 parsing. |
 | 2026-12-16 | M1.3 done: 13,888 sentences in DuckDB, article counts match the official markup. |
 | 2026-12-16 | M1.4 rules find 8,459 candidate obligations. Used the texts as adopted, not consolidated versions, and marked amendment text so it can be filtered out. Left: check the labels. |
-| 2026-12-16 | M1.5 done: `main.py` and the dashboard work. Nothing pushed since M1.1. |
+| 2026-12-16 | M1.5 done: `main.py` and the dashboard work. |
 | 2026-12-17 | Decision: use plain Python regex instead of spaCy for MVP extraction. |
 | 2026-12-17 | M1.4 and the MVP closed. The label check by a person moved to M3.3, so the scores stay preliminary. Next: M2.1 dbt. |
 | 2026-12-17 | Fixed deadlines in hours. 58 tests pass. |

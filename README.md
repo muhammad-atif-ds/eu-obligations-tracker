@@ -7,6 +7,8 @@ Results are **candidates for human review**, not legal advice.
 
 **Status:** Phase 1 (MVP) is complete. Next is Phase 2: dbt, Airflow and Docker. See [PROJECT_TRACKER.md](PROJECT_TRACKER.md).
 
+![Dashboard with filters, totals and obligations per year](docs/dashboard.png)
+
 ## Setup (Windows, Python 3.13)
 
 ```powershell
@@ -64,6 +66,12 @@ and the labels, and no person has checked the labels yet. See
 - There is at most one obligation per sentence, also when a sentence has a list of duties.
 - In about 4 of 10 obligations the sentence does not name who must act, for example "It shall be
   made public".
+
+## How AI was used
+
+I set the goal, scope, tools and milestones. Claude Code, an AI coding assistant, wrote the code
+and tests from that plan, and labelled the sentences used for the scores. The working rules it
+follows are in [CLAUDE.md](CLAUDE.md).
 
 ## Run the checks
 

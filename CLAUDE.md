@@ -10,19 +10,17 @@ This file gives Claude Code the context for this project. Read it at the start o
 
 **Why:** The Flemish government wants to reduce regulatory obligations. Gold-plating is where Flanders has the most room to cut.
 
-**Who I am:** Atif, a Master's student in Statistics & Data Science (UHasselt), learning data engineering. This is a portfolio project. **Learning matters as much as the result.**
+**Context:** Portfolio project by Muhammad Atif, Master's student in Statistics & Data Science at UHasselt.
 
 ---
 
-## 2. How to work with me
+## 2. Working rules
 
-- Work **one milestone at a time**, following `PROJECT_TRACKER.md`. Don't jump ahead to later phases.
-- Before writing code for a milestone, give a **short plan** (steps + files you'll create) and wait for my OK.
-- **Explain what you build** in plain language: what each file does and why. Keep explanations short.
-- Prefer **simple, readable code** over clever code. I need to understand and defend it in interviews.
+- Work **one milestone at a time**, following `PROJECT_TRACKER.md`.
+- Start each milestone with a **short plan**: the steps and the files it creates.
+- Prefer **simple, readable code** over clever code.
 - **Ask before** adding a new dependency, changing the folder structure, or deleting files.
 - When something fails, explain the cause before fixing it.
-- Keep responses short and simple.
 
 ### Updating the tracker
 After each of these, update `PROJECT_TRACKER.md`:
@@ -52,7 +50,7 @@ Status legend: ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked
 | Containers / CI | **Docker**, **GitHub Actions** | 2 |
 | Local LLM | **Ollama** (7–8B model, runs on local GPU) | 3 |
 
-No paid APIs or cloud services. Everything must run on my laptop (Windows, NVIDIA GPU).
+No paid APIs or cloud services. Everything must run on one laptop (Windows, NVIDIA GPU).
 
 ---
 
@@ -115,6 +113,7 @@ eu-obligations-tracker/
 ├── sql/                    # SQL transforms (moved to dbt in Phase 2)
 ├── dashboard/
 │   └── app.py              # Streamlit
+├── docs/                   # images for the README
 ├── notebooks/              # exploration only
 ├── tests/
 └── data/                   # NOT committed to git
