@@ -1,4 +1,5 @@
-# Airflow on one laptop: a database, the web page, the scheduler and the DAG processor.
+# The project on one laptop: Airflow (a database, the web page, the scheduler and the DAG processor)
+# and the dashboard.
 # Start with: docker compose up -d     Stop with: docker compose down
 # Based on the official Airflow example, made lighter: LocalExecutor instead of Celery and Redis.
 
@@ -78,6 +79,25 @@ services:
   airflow-dag-processor:  # reads the DAG files
     <<: *airflow-common
     command: dag-processor
+    restart: unless-stopped
+
+  dashboard:  # the Streamlit dashboard, on http://localhost:8501
+    image: eu-obligations-airflow:3.4.1  # same image, but started with the pipeline's own Python
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully  # makes sure the image has been built
+    entrypoint: ["/opt/pipeline-venv/bin/python", "-m", "streamlit", "run", "dashboard/app.py"]
+    command:
+      - --server.address=0.0.0.0
+      - --server.port=8501
+      - --server.headless=true
+      - --browser.serverAddress=localhost  # shows only the local address, no lookup of the public one
+      - --browser.gatherUsageStats=false  # sends no usage statistics to Streamlit
+    working_dir: /opt/project
+    volumes:
+      - .:/opt/project:ro  # read-only: the dashboard only reads the database
+    ports:
+      - "127.0.0.1:8501:8501"
     restart: unless-stopped
 
 volumes:
