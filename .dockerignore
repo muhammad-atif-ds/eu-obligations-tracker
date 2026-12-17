@@ -1,0 +1,3 @@
+# Only requirements.txt is needed to build the image; the project itself is mounted
+*
+!requirements.txt

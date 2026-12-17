@@ -231,3 +231,7 @@ dbt/target/
 dbt/logs/
 dbt/dbt_packages/
 dbt/.user.yml
+
+# Airflow: logs, generated config and the admin password
+airflow/logs/
+airflow/config/
