@@ -44,7 +44,7 @@ Status legend: ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked
 | HTTP / SPARQL | `requests`, `SPARQLWrapper` | 1 |
 | Parsing HTML/XML | `beautifulsoup4`, `lxml` | 1 |
 | Storage | Parquet (`pyarrow`) + **DuckDB** | 1 |
-| Obligation rules | **spaCy** (`en_core_web_sm`) | 1 |
+| Obligation rules | Plain Python **regex** (`re`). spaCy only if accuracy is too low (decided after M1.4) | 1 |
 | Dashboard | **Streamlit** | 1 |
 | Testing / linting | `pytest`, `ruff` | 1 |
 | Transformations | **dbt-core** + `dbt-duckdb` | 2 |
@@ -83,7 +83,7 @@ bronze/   raw metadata + raw texts (Parquet / original files, never modified)
 silver/   clean tables: acts, articles, sentences (DuckDB)
    │
    ▼
-extract   spaCy rules (+ LLM in Phase 3) → obligation candidates
+extract   regex rules (+ LLM in Phase 3) → obligation candidates
    │
    ▼
 gold/     obligations table + aggregates (DuckDB)
@@ -109,7 +109,7 @@ eu-obligations-tracker/
 ├── src/
 │   ├── ingest/             # SPARQL queries, text downloads
 │   ├── parse/              # split into articles / sentences
-│   ├── extract/            # spaCy rules (later: LLM step)
+│   ├── extract/            # regex rules (later: LLM step)
 │   ├── load/               # write to DuckDB
 │   └── utils/              # logging, retries, helpers
 ├── sql/                    # SQL transforms (moved to dbt in Phase 2)
