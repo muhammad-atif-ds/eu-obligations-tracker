@@ -8,7 +8,7 @@ requires ("gold-plating"). That comparison is planned for Phase 4.
 
 Results are **candidates for human review**, not legal advice.
 
-**Status:** Phase 1 (MVP) is complete. Phase 2 is in progress: dbt is done, Airflow and Docker are next. See [PROJECT_TRACKER.md](PROJECT_TRACKER.md).
+**Status:** Phase 1 (MVP) is complete. Phase 2 is in progress: dbt and Airflow are done, CI is next. See [PROJECT_TRACKER.md](PROJECT_TRACKER.md).
 
 ![Dashboard with filters, totals and obligations per year](docs/dashboard.png)
 
@@ -72,6 +72,33 @@ all tables, run this and open `dbt/target/static_index.html`:
 .\.venv\Scripts\python.exe -m src.transform.run docs generate --static
 ```
 
+## Run it every day with Airflow
+
+[Airflow](https://airflow.apache.org) runs the same four steps every day at 7:00, in Docker. It needs
+[Docker Desktop](https://www.docker.com/products/docker-desktop/).
+
+```powershell
+docker compose up -d
+```
+
+The first start builds the image and takes a few minutes. Then open http://localhost:8080 and sign
+in as `admin`. Airflow creates the password and saves it in `airflow/config/passwords.json`.
+Switch on the `eu_obligations` DAG, or press the trigger button to run it now.
+
+```mermaid
+flowchart LR
+    ingest --> parse --> extract --> transform
+```
+
+- A step that fails is tried again twice, 5 minutes apart.
+- If it still fails, Airflow marks it red and adds a line to `data/alerts.log`.
+- Days when the laptop was off are skipped, not run later.
+
+The tasks write to the same `data/tracker.duckdb`, so the dashboard shows their results.
+Stop Airflow with `docker compose down`. DuckDB lets only one program use the file while it is
+being written, so if the dashboard reloads during a run (about 30 seconds), it shows an error.
+Reload it after the run.
+
 ## Open the dashboard
 
 ```powershell
@@ -115,6 +142,12 @@ follows are in [CLAUDE.md](CLAUDE.md).
 ```powershell
 .\.venv\Scripts\python.exe -m pytest
 .\.venv\Scripts\python.exe -m ruff check .
+```
+
+The DAG tests need Airflow, so they run inside Docker:
+
+```powershell
+docker compose run --rm --no-deps airflow-scheduler python -m pytest /opt/project/tests/test_dag.py
 ```
 
 ## Explore the data

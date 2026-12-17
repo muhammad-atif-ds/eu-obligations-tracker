@@ -114,6 +114,10 @@ eu-obligations-tracker/
 │   ├── load/               # write to DuckDB
 │   ├── transform/          # runs dbt
 │   └── utils/              # logging, retries, helpers
+├── docker-compose.yml      # Airflow: database, web page, scheduler
+├── airflow/
+│   ├── Dockerfile          # Airflow + a separate Python environment for the pipeline
+│   └── dags/               # the pipeline as an Airflow DAG
 ├── dbt/                    # SQL models, data tests and docs
 │   ├── models/             # staging, intermediate, marts
 │   ├── macros/
