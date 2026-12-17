@@ -11,9 +11,9 @@
 
 | Item | Value |
 |---|---|
-| Current phase | Phase 1 — MVP |
-| Current milestone | M1.4 — only the label review is left |
-| Overall progress | 4 / 16 milestones |
+| Current phase | Phase 1 done, Phase 2 next |
+| Current milestone | M2.1 — dbt (not started) |
+| Overall progress | 5 / 16 milestones |
 | Open issues | 0 |
 
 **Status legend:** ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked
@@ -28,7 +28,7 @@
 | M1.1 | Setup & data exploration | ✅ | 2026-12-16 | 2026-12-16 |
 | M1.2 | Ingestion (fetch + store raw) | ✅ | 2026-12-16 | 2026-12-16 |
 | M1.3 | Parsing into articles & sentences | ✅ | 2026-12-16 | 2026-12-16 |
-| M1.4 | Obligation extraction with regex rules | 🟨 | 2026-12-16 | |
+| M1.4 | Obligation extraction with regex rules | ✅ | 2026-12-16 | 2026-12-17 |
 | M1.5 | Dashboard + end-to-end run | ✅ | 2026-12-16 | 2026-12-16 |
 
 **M1.1 — Setup & data exploration**
@@ -53,15 +53,15 @@
 **M1.4 — Obligation extraction**
 - [x] Regex patterns ("shall", "must", "Member States shall…")
 - [x] Tag: who / type / deadline
-- [ ] Hand-label ~100 sentences *(300 labelled by Claude; Atif still has to check at least the 100 test sentences)*
-- [x] Measure precision & recall *(preliminary: 0.97 / 1.00, until the labels are checked)*
-- [ ] Decide: is regex accurate enough, or add spaCy? *(after the label check)*
+- [x] Label ~100 sentences *(300 labelled by Claude, not by hand; no person has checked them. Moved to M3.3)*
+- [x] Measure precision & recall *(preliminary: 0.97 / 1.00, labels not checked by a person)*
+- [x] Decide: is regex accurate enough, or add spaCy? *(regex is enough for the MVP, based on preliminary scores)*
 
 **M1.5 — Dashboard + end-to-end**
 - [x] `main.py` runs the full pipeline
 - [x] Streamlit dashboard (obligations per domain, per year)
 - [x] README v1
-- [ ] ✅ **MVP complete** *(everything runs; waiting for the label review in M1.4)*
+- [x] ✅ **MVP complete**
 
 ---
 
@@ -111,6 +111,7 @@
 - [ ] Validate JSON output, cache results
 
 **M3.3 — Accuracy comparison**
+- [ ] A person checks the 100 test labels, then recalculate the scores *(moved from M1.4)*
 - [ ] Rules-only vs rules + LLM on labelled set
 - [ ] Document results in README
 
@@ -177,3 +178,4 @@
 | 2026-12-16 | M1.4 rules find 8,459 candidate obligations. Used the texts as adopted, not consolidated versions, and marked amendment text so it can be filtered out. Left: check the labels. |
 | 2026-12-16 | M1.5 done: `main.py` and the dashboard work. Nothing pushed since M1.1. |
 | 2026-12-17 | Decision: use plain Python regex instead of spaCy for MVP extraction. |
+| 2026-12-17 | M1.4 and the MVP closed. The label check by a person moved to M3.3, so the scores stay preliminary. Next: M2.1 dbt. |

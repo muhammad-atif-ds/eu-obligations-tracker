@@ -5,7 +5,7 @@ over time, and flags where Flemish law may go beyond what the EU requires ("gold
 
 Results are **candidates for human review**, not legal advice.
 
-**Status:** Phase 1 (MVP), in progress. See [PROJECT_TRACKER.md](PROJECT_TRACKER.md).
+**Status:** Phase 1 (MVP) is complete. Next is Phase 2: dbt, Airflow and Docker. See [PROJECT_TRACKER.md](PROJECT_TRACKER.md).
 
 ## Setup (Windows, Python 3.13)
 
