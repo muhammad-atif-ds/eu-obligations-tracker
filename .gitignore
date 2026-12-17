@@ -225,3 +225,9 @@ __marimo__/
 # Project data: never commit, except the small hand-labelled set
 data/*
 !data/labels/
+
+# dbt: compiled files, logs and local ID
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml

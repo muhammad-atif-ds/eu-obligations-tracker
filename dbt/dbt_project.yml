@@ -1,0 +1,18 @@
+name: eu_obligations
+version: "1.0"
+profile: eu_obligations
+
+flags:
+  send_anonymous_usage_stats: false
+
+models:
+  eu_obligations:
+    staging:
+      +schema: silver
+      +materialized: view
+    intermediate:
+      +schema: silver
+      +materialized: view
+    marts:
+      +schema: gold
+      +materialized: table

@@ -1,0 +1,9 @@
+# How dbt connects to the database. The pipeline passes the path from config/settings.yaml.
+eu_obligations:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('TRACKER_DATABASE', '../data/tracker.duckdb') }}"
+      threads: 1
+      keep_open: false  # close the database when dbt is done, so other programs can read it

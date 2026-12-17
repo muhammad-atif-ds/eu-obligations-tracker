@@ -1,6 +1,6 @@
 """Run the parsing step: python -m src.parse.run
 
-Reads the raw files in data/bronze and fills silver.acts and silver.sentences.
+Reads the raw files in data/bronze and fills raw.acts and raw.sentences.
 """
 
 import logging
@@ -9,25 +9,12 @@ from pathlib import Path
 import pandas as pd
 
 from src.ingest.texts import find_saved_text
-from src.load.database import run_checks, save_table
+from src.load.database import save_table
 from src.parse.articles import parse_articles
 from src.parse.sentences import split_sentences
 from src.utils.config import ROOT, load_settings
 
 logger = logging.getLogger(__name__)
-
-# Each query counts wrong rows, so every answer must be 0
-CHECKS = {
-    "duplicate acts": "SELECT count(*) - count(DISTINCT celex_id) FROM silver.acts",
-    "duplicate sentences": "SELECT count(*) - count(DISTINCT sentence_id) FROM silver.sentences",
-    "empty sentences": "SELECT count(*) FROM silver.sentences WHERE trim(text) = ''",
-    "acts without sentences": """
-        SELECT count(*) FROM silver.acts
-        WHERE celex_id NOT IN (SELECT celex_id FROM silver.sentences)""",
-    "sentences without act": """
-        SELECT count(*) FROM silver.sentences
-        WHERE celex_id NOT IN (SELECT celex_id FROM silver.acts)""",
-}
 
 
 def latest_directive_list(bronze: Path) -> pd.DataFrame:
@@ -39,7 +26,7 @@ def latest_directive_list(bronze: Path) -> pd.DataFrame:
 
 
 def sentences_of_act(celex_id: str, raw: bytes) -> list[dict]:
-    """Split one act into sentences, ready for the silver.sentences table."""
+    """Split one act into sentences, ready for the raw.sentences table."""
     rows = []
     for paragraph in parse_articles(raw):
         for text in split_sentences(paragraph.text):
@@ -69,9 +56,8 @@ def run(settings: dict) -> None:
             raise FileNotFoundError(f"No text for {celex_id}, run the ingestion step again")
         sentences += sentences_of_act(celex_id, path.read_bytes())
 
-    save_table(database, "silver.acts", acts)
-    save_table(database, "silver.sentences", pd.DataFrame(sentences))
-    run_checks(database, CHECKS)
+    save_table(database, "raw.acts", acts)
+    save_table(database, "raw.sentences", pd.DataFrame(sentences))
 
 
 if __name__ == "__main__":

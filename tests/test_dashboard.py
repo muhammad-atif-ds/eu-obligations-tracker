@@ -1,42 +1,30 @@
 """Open the dashboard on a tiny database and check the numbers and filters."""
 
-from datetime import date
 from pathlib import Path
 
-import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from src.extract.run import find_obligations
-from src.load.database import save_table
+from src.transform import run as transform
 from src.utils import config
+from tests.small_database import fill_raw_tables
 
 APP = str(Path(__file__).parents[1] / "dashboard" / "app.py")
 
 
-@pytest.fixture
-def app(tmp_path, monkeypatch) -> AppTest:
-    """The dashboard, connected to a database with two obligations."""
-    database = tmp_path / "test.duckdb"
-    monkeypatch.setattr(config, "load_settings", lambda: {"paths": {"database": str(database)}})
+@pytest.fixture(scope="module")
+def database(tmp_path_factory) -> Path:
+    """A tiny database with two obligations, built by dbt."""
+    path = tmp_path_factory.mktemp("dashboard") / "test.duckdb"
+    fill_raw_tables(path)
+    transform.run({"paths": {"database": str(path)}})
+    return path
 
-    acts = {"celex_id": "A", "title": "Law A", "domain": "environment", "url": "http://test"}
-    sentences = pd.DataFrame(
-        {
-            "sentence_id": ["A-0001", "A-0002", "A-0003"],
-            "celex_id": "A",
-            "article_no": "1",
-            "text": [
-                "Member States shall report on waste.",
-                "The operator shall notify the authority.",
-                "Member States may act.",
-            ],
-            "is_amendment": [False, True, False],
-        }
-    )
-    save_table(database, "silver.acts", pd.DataFrame([acts | {"date_adopted": date(2008, 1, 1)}]))
-    save_table(database, "silver.sentences", sentences)
-    save_table(database, "gold.obligations", find_obligations(sentences))
+
+@pytest.fixture
+def app(database, monkeypatch) -> AppTest:
+    """The dashboard, connected to the tiny database."""
+    monkeypatch.setattr(config, "load_settings", lambda: {"paths": {"database": str(database)}})
     return AppTest.from_file(APP, default_timeout=30)
 
 

@@ -1,0 +1,56 @@
+version: 2
+
+models:
+  - name: stg_acts
+    description: One row per directive
+    columns:
+      - name: celex_id
+        description: Unique ID of an EU law, such as 32008L0098
+        data_tests: [unique, not_null]
+      - name: date_adopted
+        data_tests: [not_null]
+
+  - name: stg_sentences
+    description: One row per sentence in the articles of a directive
+    columns:
+      - name: sentence_id
+        data_tests: [unique, not_null]
+      - name: celex_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_acts'), field: celex_id}
+      - name: text
+        data_tests: [not_null, not_blank]
+      - name: is_amendment
+        description: True for new text that a directive puts into another law
+        data_tests: [not_null]
+
+  - name: stg_obligations
+    description: One row per sentence that the rules see as an obligation
+    columns:
+      - name: obligation_id
+        data_tests: [unique, not_null]
+      - name: sentence_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_sentences'), field: sentence_id}
+      - name: addressee
+        description: Who must act, according to the sentence itself
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [member_state, eu_institution, business, citizen, other]}
+      - name: obligation_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [reporting, record_keeping, permit, prohibition, other]}
+      - name: deadline_text
+        description: The words that give a deadline, or empty when there are none
+      - name: confidence
+        description: High when the sentence names who must act
+        data_tests:
+          - accepted_values:
+              arguments: {values: [high, medium]}

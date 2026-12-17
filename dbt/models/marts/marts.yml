@@ -1,0 +1,13 @@
+version: 2
+
+models:
+  - name: obligations
+    description: The table behind the dashboard, one row per obligation
+    columns:
+      - name: obligation_id
+        data_tests: [unique, not_null]
+  - name: obligations_per_act
+    description: One row per directive, with its number of obligations
+    columns:
+      - name: celex_id
+        data_tests: [unique, not_null]

@@ -30,14 +30,7 @@ TYPE_NAMES = {
     "other": "Other",
 }
 
-QUERY = """
-    SELECT o.*, s.text, s.article_no, s.is_amendment, a.title, a.domain, a.url,
-           year(a.date_adopted) AS year
-    FROM gold.obligations AS o
-    JOIN silver.sentences AS s USING (sentence_id)
-    JOIN silver.acts AS a ON a.celex_id = o.celex_id
-    ORDER BY year DESC, sentence_id
-"""
+QUERY = "SELECT * FROM gold.obligations ORDER BY year_adopted DESC, sentence_id"
 
 
 @st.cache_data(ttl=600)
@@ -89,17 +82,17 @@ def show_numbers(data: pd.DataFrame) -> None:
 def show_year_chart(data: pd.DataFrame) -> None:
     """Bar chart: obligations per year in which the directive was adopted."""
     st.subheader("Obligations by year of adoption")
-    per_year = data.groupby("year").agg(
+    per_year = data.groupby("year_adopted").agg(
         obligations=("obligation_id", "count"), directives=("celex_id", "nunique")
     )
     chart = (
         alt.Chart(per_year.reset_index())
         .mark_bar(color=BLUE, size=10, cornerRadiusEnd=3)
         .encode(
-            x=alt.X("year:Q", title=None, axis=alt.Axis(format="d", grid=False)),
+            x=alt.X("year_adopted:Q", title=None, axis=alt.Axis(format="d", grid=False)),
             y=alt.Y("obligations:Q", title="Obligations"),
             tooltip=[
-                alt.Tooltip("year:Q", title="Year", format="d"),
+                alt.Tooltip("year_adopted:Q", title="Year", format="d"),
                 alt.Tooltip("obligations:Q", title="Obligations", format=","),
                 alt.Tooltip("directives:Q", title="Directives"),
             ],
@@ -141,7 +134,7 @@ def show_table(data: pd.DataFrame) -> None:
     st.dataframe(
         data[
             ["text", "addressee", "obligation_type", "deadline_text", "confidence"]
-            + ["year", "celex_id", "article_no", "url"]
+            + ["year_adopted", "celex_id", "article_no", "url"]
         ],
         column_config={
             "text": st.column_config.TextColumn("Text", width="large"),
@@ -151,7 +144,7 @@ def show_table(data: pd.DataFrame) -> None:
             "confidence": st.column_config.TextColumn(
                 "Confidence", help="High when the sentence names who must act"
             ),
-            "year": st.column_config.NumberColumn("Year", format="%d"),
+            "year_adopted": st.column_config.NumberColumn("Year", format="%d"),
             "celex_id": "CELEX",
             "article_no": "Article",
             "url": st.column_config.LinkColumn("Law", display_text="Open"),
