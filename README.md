@@ -1,7 +1,10 @@
 # EU Obligations Tracker for Flanders
 
-A data engineering pipeline that extracts obligations from EU law (EUR-Lex), tracks new ones
-over time, and flags where Flemish law may go beyond what the EU requires ("gold-plating").
+A data engineering pipeline that downloads EU environment directives from EUR-Lex, finds the
+sentences that create obligations, and shows them in a dashboard.
+
+The long-term goal is to compare them with Flemish law and find where it goes beyond what the EU
+requires ("gold-plating"). That comparison is planned for Phase 4.
 
 Results are **candidates for human review**, not legal advice.
 
