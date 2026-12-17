@@ -11,9 +11,9 @@
 
 | Item | Value |
 |---|---|
-| Current phase | Phase 2 — Production-ready pipeline |
-| Current milestone | M2.3 — Docker + CI (in progress) |
-| Overall progress | 7 / 16 milestones |
+| Current phase | Phase 3 — Smarter extraction |
+| Current milestone | M3.1 — Local LLM setup (not started) |
+| Overall progress | 8 / 16 milestones |
 | Open issues | 0 |
 
 **Status legend:** ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked
@@ -72,7 +72,7 @@
 |---|---|---|---|---|
 | M2.1 | dbt models, tests & docs | ✅ | 2026-12-17 | 2026-12-17 |
 | M2.2 | Airflow DAG + daily schedule | ✅ | 2026-12-17 | 2026-12-17 |
-| M2.3 | Docker + GitHub Actions CI | 🟨 | 2026-12-17 | |
+| M2.3 | Docker + GitHub Actions CI | ✅ | 2026-12-17 | 2026-12-17 |
 
 **M2.1 — dbt**
 - [x] Set up dbt-core + dbt-duckdb
@@ -87,7 +87,7 @@
 
 **M2.3 — Docker + CI**
 - [x] Dockerfile / docker-compose for the full stack *(Airflow and the dashboard, 6 services)*
-- [ ] GitHub Actions: lint + tests on each push
+- [x] GitHub Actions: lint + tests on each push *(2 jobs: lint and 60 tests in about 1 minute; Airflow image and DAG tests in about 2 minutes)*
 
 ---
 
@@ -187,3 +187,4 @@
 | 2026-12-17 | Released the MVP as v0.1.0. |
 | 2026-12-17 | M2.1 done: dbt builds and tests the silver and gold tables. All 8,459 obligations are identical to before. Next: M2.2 Airflow. |
 | 2026-12-17 | M2.2 done: Airflow runs the pipeline daily in Docker, with retries and failure alerts. A run takes about 30 s, and all tables are identical to before. Next: M2.3 CI. |
+| 2026-12-17 | M2.3 done: the dashboard starts with Airflow in Docker, and GitHub Actions runs lint, tests and the DAG tests on every push. First run green. Phase 2 complete. Next: Phase 3, M3.1. |
