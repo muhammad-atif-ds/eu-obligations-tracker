@@ -113,9 +113,16 @@ def show_category_chart(data: pd.DataFrame, column: str, title: str) -> None:
     """Horizontal bar chart: obligations per category, largest first."""
     st.subheader(title)
     counts = data[column].value_counts().rename_axis("name").reset_index(name="obligations")
+    # End the axis after the longest bar, so there is room for its number
+    axis_end = float(counts["obligations"].max()) * 1.2
     base = alt.Chart(counts).encode(
         y=alt.Y("name:N", sort="-x", title=None, axis=alt.Axis(labelLimit=220)),
-        x=alt.X("obligations:Q", title=None, axis=None),
+        x=alt.X(
+            "obligations:Q",
+            title=None,
+            axis=None,
+            scale=alt.Scale(domain=[0, axis_end], nice=False),
+        ),
         tooltip=[
             alt.Tooltip("name:N", title="Category"),
             alt.Tooltip("obligations:Q", title="Obligations", format=","),
