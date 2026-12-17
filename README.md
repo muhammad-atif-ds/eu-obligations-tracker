@@ -8,7 +8,7 @@ requires ("gold-plating"). That comparison is planned for Phase 4.
 
 Results are **candidates for human review**, not legal advice.
 
-**Status:** Phase 1 (MVP) is complete. Next is Phase 2: dbt, Airflow and Docker. See [PROJECT_TRACKER.md](PROJECT_TRACKER.md).
+**Status:** Phase 1 (MVP) is complete. Phase 2 is in progress: dbt is done, Airflow and Docker are next. See [PROJECT_TRACKER.md](PROJECT_TRACKER.md).
 
 ![Dashboard with filters, totals and obligations per year](docs/dashboard.png)
 
@@ -28,15 +28,49 @@ py -3.13 -m venv .venv
 | Step | What it does | Result |
 |---|---|---|
 | 1. Ingest | Downloads the list of directives and their texts | `data/bronze/` |
-| 2. Parse | Splits the texts into articles and sentences | `silver.acts`, `silver.sentences` |
-| 3. Extract | Finds obligations with text rules | `gold.obligations`, `gold.obligations_per_act` |
+| 2. Parse | Splits the texts into articles and sentences | `raw.acts`, `raw.sentences` |
+| 3. Extract | Finds obligations with text rules | `raw.obligations` |
+| 4. Transform | dbt cleans, joins and tests the tables | `silver` views, `gold.obligations`, `gold.obligations_per_act` |
 
-The silver and gold tables are in one DuckDB file, `data/tracker.duckdb`. The first run takes about
+All tables are in one DuckDB file, `data/tracker.duckdb`. The first run takes about
 4 minutes, because it waits 1 second between requests. Later runs only download new directives and
 take about 15 seconds. Use `--skip-download` to work offline with the files you already have.
 
-Each step can also run alone: `python -m src.ingest.run`, `python -m src.parse.run` and
-`python -m src.extract.run`. The settings are in `config/settings.yaml`.
+Each step can also run alone: `python -m src.ingest.run`, `python -m src.parse.run`,
+`python -m src.extract.run` and `python -m src.transform.run`. The settings are in `config/settings.yaml`.
+
+## How the tables are built
+
+Python downloads and reads the laws. [dbt](https://docs.getdbt.com) then builds the tables with the
+SQL files in `dbt/models/`:
+
+```mermaid
+flowchart LR
+    raw_acts[raw.acts] --> stg_acts
+    raw_sentences[raw.sentences] --> stg_sentences
+    raw_obligations[raw.obligations] --> stg_obligations
+    subgraph silver
+        stg_acts --> int[int_obligations_with_context]
+        stg_sentences --> int
+        stg_obligations --> int
+    end
+    subgraph gold
+        obligations
+        per_act[obligations_per_act]
+    end
+    int --> obligations
+    int --> per_act
+    stg_acts --> per_act
+    obligations --> dashboard([Dashboard])
+```
+
+dbt also runs 26 data tests, for example that IDs are unique and that every obligation belongs to an
+existing sentence. If a test fails, the pipeline stops with an error. To create the documentation of
+all tables, run this and open `dbt/target/static_index.html`:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.transform.run docs generate --static
+```
 
 ## Open the dashboard
 

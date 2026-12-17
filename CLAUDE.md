@@ -78,13 +78,16 @@ EUR-Lex (SPARQL + texts)
 bronze/   raw metadata + raw texts (Parquet / original files, never modified)
    │
    ▼
-silver/   clean tables: acts, articles, sentences (DuckDB)
+raw       tables written by Python: acts, sentences (DuckDB)
    │
    ▼
-extract   regex rules (+ LLM in Phase 3) → obligation candidates
+extract   regex rules (+ LLM in Phase 3) → raw.obligations
    │
    ▼
-gold/     obligations table + aggregates (DuckDB)
+silver    dbt: clean and joined views
+   │
+   ▼
+gold      dbt: obligations table + aggregates
    │
    ▼
 Streamlit dashboard
@@ -101,7 +104,7 @@ eu-obligations-tracker/
 ├── README.md
 ├── pyproject.toml / requirements.txt
 ├── .gitignore
-├── main.py                 # runs full pipeline (Phase 1)
+├── main.py                 # runs full pipeline
 ├── config/
 │   └── settings.yaml       # domain, date range, paths, rate limits
 ├── src/
@@ -109,8 +112,12 @@ eu-obligations-tracker/
 │   ├── parse/              # split into articles / sentences
 │   ├── extract/            # regex rules (later: LLM step)
 │   ├── load/               # write to DuckDB
+│   ├── transform/          # runs dbt
 │   └── utils/              # logging, retries, helpers
-├── sql/                    # SQL transforms (moved to dbt in Phase 2)
+├── dbt/                    # SQL models, data tests and docs
+│   ├── models/             # staging, intermediate, marts
+│   ├── macros/
+│   └── tests/
 ├── dashboard/
 │   └── app.py              # Streamlit
 ├── docs/                   # images for the README
@@ -118,8 +125,7 @@ eu-obligations-tracker/
 ├── tests/
 └── data/                   # NOT committed to git
     ├── bronze/
-    ├── silver/
-    ├── gold/
+    ├── tracker.duckdb      # schemas raw, silver and gold
     └── labels/             # hand-labelled sentences (small, can be committed)
 ```
 

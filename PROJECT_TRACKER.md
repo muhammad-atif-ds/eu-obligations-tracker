@@ -11,9 +11,9 @@
 
 | Item | Value |
 |---|---|
-| Current phase | Phase 1 done, Phase 2 next |
-| Current milestone | M2.1 — dbt (not started) |
-| Overall progress | 5 / 16 milestones |
+| Current phase | Phase 2 — Production-ready pipeline |
+| Current milestone | M2.2 — Airflow (not started) |
+| Overall progress | 6 / 16 milestones |
 | Open issues | 0 |
 
 **Status legend:** ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked
@@ -70,15 +70,15 @@
 
 | ID | Milestone | Status | Started | Done |
 |---|---|---|---|---|
-| M2.1 | dbt models, tests & docs | ⬜ | | |
+| M2.1 | dbt models, tests & docs | ✅ | 2026-12-17 | 2026-12-17 |
 | M2.2 | Airflow DAG + daily schedule | ⬜ | | |
 | M2.3 | Docker + GitHub Actions CI | ⬜ | | |
 
 **M2.1 — dbt**
-- [ ] Set up dbt-core + dbt-duckdb
-- [ ] Move SQL into staging / intermediate / mart models
-- [ ] Add dbt tests (unique, not_null, relationships)
-- [ ] Generate dbt docs + lineage
+- [x] Set up dbt-core + dbt-duckdb
+- [x] Move SQL into staging / intermediate / mart models
+- [x] Add dbt tests (unique, not_null, relationships) *(26 tests, they replace the 9 Python checks)*
+- [x] Generate dbt docs + lineage
 
 **M2.2 — Airflow**
 - [ ] Airflow running locally (Docker)
@@ -163,6 +163,8 @@
 | 5 | 2026-12-16 | M1.4 | Smart App Control keeps blocking spaCy files, also with an older release | Solved | Decided on 2026-12-17 to use plain Python regex. Security settings not changed. spaCy comes back only if the accuracy check in M1.4 is not good enough |
 | 6 | 2026-12-16 | M1.4 | The first test sentences were read before the rules were written, so the test was not fair | Solved | Moved them to the development set and drew 100 new sentences after the rules were finished |
 | 7 | 2026-12-17 | M1.4 | Deadlines in hours ("not later than 48 hours") were not found | Solved | Added hours to the deadline rule, with tests. 3 obligations got a deadline (1,364 → 1,367) |
+| 8 | 2026-12-17 | M2.1 | Smart App Control blocked `dbt.exe`, the start file that pip creates | Solved | dbt is started with `dbtRunner`, its official Python interface. Security settings not changed |
+| 9 | 2026-12-17 | M2.1 | Importing dbt hid the log messages of the other steps | Solved | dbt is imported only when its step starts, with a test |
 
 ---
 
@@ -180,3 +182,5 @@
 | 2026-12-17 | Decision: use plain Python regex instead of spaCy for MVP extraction. |
 | 2026-12-17 | M1.4 and the MVP closed. The label check by a person moved to M3.3, so the scores stay preliminary. Next: M2.1 dbt. |
 | 2026-12-17 | Fixed deadlines in hours. 58 tests pass. |
+| 2026-12-17 | Released the MVP as v0.1.0. |
+| 2026-12-17 | M2.1 done: dbt builds and tests the silver and gold tables. All 8,459 obligations are identical to before. Next: M2.2 Airflow. |
