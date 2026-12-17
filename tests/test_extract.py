@@ -51,6 +51,8 @@ def test_addressee_and_type(text: str, addressee: str, obligation_type: str) -> 
     [
         ("By 31 March 2010, Member States shall report.", "By 31 March 2010"),
         ("Operators shall report within 30 days.", "within 30 days"),
+        ("The operator shall notify within 48 hours.", "within 48 hours"),
+        ("Plants shall not run for more than 1 500 operating hours.", None),
         ("Plans shall be reviewed at least every five years.", "at least every five years"),
         ("Member States shall report.", None),
     ],

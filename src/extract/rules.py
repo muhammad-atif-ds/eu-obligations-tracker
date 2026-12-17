@@ -66,7 +66,7 @@ TYPES = {
 
 MONTH = "(?:January|February|March|April|May|June|July|August|September|October|November|December)"
 DATE = rf"\d{{1,2}} {MONTH} \d{{4}}"
-PERIOD = r"(?:\w+ )?(?:calendar |working )?(?:days?|weeks?|months?|years?)"
+PERIOD = r"(?:\w+ )?(?:calendar |working )?(?:hours?|days?|weeks?|months?|years?)"
 DEADLINE = re.compile(
     rf"\b(?:by|before|until|not later than|no later than|at the latest by) {DATE}"
     rf"|\b(?:within|not later than|no later than) (?:a period of )?{PERIOD}"
