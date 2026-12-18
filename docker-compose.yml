@@ -1,5 +1,5 @@
-# The project on one laptop: Airflow (a database, the web page, the scheduler and the DAG processor)
-# and the dashboard.
+# The project on one laptop: Airflow (a database, the web page, the scheduler and the DAG processor),
+# the dashboard and the local LLM (Ollama, on the NVIDIA GPU).
 # Start with: docker compose up -d     Stop with: docker compose down
 # Based on the official Airflow example, made lighter: LocalExecutor instead of Celery and Redis.
 
@@ -100,5 +100,34 @@ services:
       - "127.0.0.1:8501:8501"
     restart: unless-stopped
 
+  ollama:  # the local LLM, on http://localhost:11434, running on the NVIDIA GPU
+    image: ollama/ollama:0.40.23
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama  # downloaded models are kept between restarts
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      retries: 5
+    restart: unless-stopped
+
+  ollama-init:  # runs once: downloads the model if it is missing (about 5 GB the first time)
+    image: ollama/ollama:0.40.23
+    environment:
+      OLLAMA_HOST: ollama:11434
+    entrypoint: ["ollama", "pull", "qwen3:8b"]  # the same model as llm.model in config/settings.yaml
+    depends_on:
+      ollama:
+        condition: service_healthy
+
 volumes:
   postgres-data:
+  ollama-models:
