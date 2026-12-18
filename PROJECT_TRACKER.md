@@ -3,7 +3,7 @@
 **Goal:** Extract obligations from EU law (EUR-Lex), track new ones, and flag where Flanders goes beyond EU requirements (gold-plating).
 **Stack:** Python (regex) · DuckDB · Streamlit · dbt · Airflow · Ollama · Docker · GitHub Actions (all free / open source)
 **Started:** 2026-12-16
-**Last updated:** 2026-12-17
+**Last updated:** 2026-12-18
 
 ---
 
@@ -12,8 +12,8 @@
 | Item | Value |
 |---|---|
 | Current phase | Phase 3 — Smarter extraction |
-| Current milestone | M3.1 — Local LLM setup (not started) |
-| Overall progress | 8 / 16 milestones |
+| Current milestone | M3.2 — LLM step in the pipeline (not started) |
+| Overall progress | 9 / 16 milestones |
 | Open issues | 0 |
 
 **Status legend:** ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked
@@ -96,24 +96,28 @@
 
 | ID | Milestone | Status | Started | Done |
 |---|---|---|---|---|
-| M3.1 | Local LLM setup (Ollama) | ⬜ | | |
+| M3.1 | Local LLM setup (Ollama) | ✅ | 2026-12-18 | 2026-12-18 |
 | M3.2 | LLM filtering + JSON extraction | ⬜ | | |
-| M3.3 | Accuracy comparison | ⬜ | | |
+| M3.3 | Accuracy comparison + LLM in the dashboard | ⬜ | | |
 | M3.4 | Expand to more policy domains | ⬜ | | |
 
 **M3.1 — Ollama setup**
-- [ ] Install Ollama, test a 7–8B model on GPU
-- [ ] Write and test prompts on sample sentences
+- [x] Install Ollama, test a 7–8B model on GPU *(3 models tested; chose `qwen3:8b`, 100% on the GPU)*
+- [x] Check whether Ollama runs in Docker with the GPU, so one command starts everything *(yes; Ollama is now part of `docker compose`)*
+- [x] Write and test prompts on sample sentences *(dev sentences only; the test set stays unseen until M3.3. Prompt version 2: precision 0.94, recall 0.94)*
 
 **M3.2 — LLM step in pipeline**
 - [ ] Filter false positives (yes/no)
-- [ ] Extract JSON: who / type / action / deadline
+- [ ] Extract JSON: who / type / action / deadline, plus a short reason
 - [ ] Validate JSON output, cache results
+- [ ] LLM step on by default; a setting switches it off (for example in CI, which has no GPU)
 
-**M3.3 — Accuracy comparison**
+**M3.3 — Accuracy comparison + LLM in the dashboard**
 - [ ] A person checks the 100 test labels, then recalculate the scores *(moved from M1.4)*
 - [ ] Rules-only vs rules + LLM on labelled set
 - [ ] Document results in README
+- [ ] Dashboard: rules and LLM side by side, with the LLM's reason
+- [ ] Dashboard: "try it yourself" box to test any sentence live
 
 **M3.4 — More domains**
 - [ ] Add 2–3 extra domains
@@ -167,6 +171,9 @@
 | 9 | 2026-12-17 | M2.1 | Importing dbt hid the log messages of the other steps | Solved | dbt is imported only when its step starts, with a test |
 | 10 | 2026-12-17 | M2.2 | The Airflow image could not create the pipeline's Python environment: permission denied in `/opt` | Solved | Create the folder as root, give it to the `airflow` user, then switch back |
 | 11 | 2026-12-17 | M2.2 | DuckDB locks the database file across Windows and Docker, so a second program cannot open it, even read-only | Accepted | One run at a time (`max_active_runs=1`). The dashboard opens the file only for a moment, so it rarely meets a run; documented in the README |
+| 12 | 2026-12-18 | M3.1 | The model trial lost its results: two dev sentences have the same text (a standard sentence used in two directives), so answers stored by text did not match the rows | Solved | Answers are stored per sentence ID and saved as they arrive, so a stopped run continues where it left off |
+| 13 | 2026-12-18 | M3.1 | Ollama sometimes answered once with a server error (500) | Solved | Each question is tried up to 3 times, with a test |
+| 14 | 2026-12-18 | M3.1 | Every LLM question took 2 seconds longer than needed | Solved | On Windows, "localhost" first tries IPv6, but Docker only listens on IPv4. The address is now 127.0.0.1, with a test: 3.8 s → 1.6 s per sentence |
 
 ---
 
@@ -188,3 +195,4 @@
 | 2026-12-17 | M2.1 done: dbt builds and tests the silver and gold tables. All 8,459 obligations are identical to before. Next: M2.2 Airflow. |
 | 2026-12-17 | M2.2 done: Airflow runs the pipeline daily in Docker, with retries and failure alerts. A run takes about 30 s, and all tables are identical to before. Next: M2.3 CI. |
 | 2026-12-17 | M2.3 done: the dashboard starts with Airflow in Docker, and GitHub Actions runs lint, tests and the DAG tests on every push. First run green. Phase 2 complete. Next: Phase 3, M3.1. |
+| 2026-12-18 | M3.1 done: Ollama runs `qwen3:8b` on the GPU in Docker. Prompt version 2 reaches 0.94 precision and recall on the dev sentences, still below the rules. Next: M3.2, the LLM step in the pipeline. |

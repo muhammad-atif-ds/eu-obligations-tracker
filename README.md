@@ -10,7 +10,7 @@ requires ("gold-plating"). That comparison is planned for Phase 4.
 
 Results are **candidates for human review**, not legal advice.
 
-**Status:** Phase 1 (MVP) and Phase 2 (dbt, Airflow, Docker and CI) are complete. Phase 3, smarter extraction, is next. See [PROJECT_TRACKER.md](PROJECT_TRACKER.md).
+**Status:** Phase 1 (MVP) and Phase 2 (dbt, Airflow, Docker and CI) are complete. Phase 3 is in progress: a local LLM that checks and explains the obligations. See [PROJECT_TRACKER.md](PROJECT_TRACKER.md).
 
 ![Dashboard with filters, totals and obligations per year](docs/dashboard.png)
 
@@ -77,7 +77,7 @@ all tables, run this and open `dbt/target/static_index.html`:
 ## Run it every day with Airflow
 
 [Airflow](https://airflow.apache.org) runs the same four steps every day at 7:00, in Docker. It needs
-[Docker Desktop](https://www.docker.com/products/docker-desktop/). One command starts Airflow and the dashboard:
+[Docker Desktop](https://www.docker.com/products/docker-desktop/). One command starts Airflow, the dashboard and the local LLM:
 
 ```powershell
 docker compose up -d
@@ -101,6 +101,31 @@ The tasks write to the same `data/tracker.duckdb`, so the dashboard shows their 
 Stop everything with `docker compose down`. DuckDB lets only one program use the file while it is
 being written, so if the dashboard reloads during a run (about 30 seconds), it shows an error.
 Reload it after the run.
+
+## A local LLM (in progress)
+
+[Ollama](https://ollama.com) runs the open model `qwen3:8b` on the laptop's NVIDIA GPU, in Docker. Nothing is sent to an
+outside service. For each sentence, the LLM answers in a fixed JSON format: is it an obligation, who
+must act, what kind, the action, the deadline, and a short reason. `src/extract/llm.py` checks every
+answer before it is used, and tries again if Ollama fails once.
+
+`docker compose up -d` starts Ollama and downloads the model the first time (about 5 GB). To try the
+LLM on the 200 development sentences and compare it with the rules:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.extract.try_llm qwen3:8b
+```
+
+First results on those development sentences, with the second version of the instructions:
+
+| Method | Precision | Recall | Right addressee | Right type | Time per sentence |
+|---|---|---|---|---|---|
+| Rules | 0.99 | 0.98 | 0.98 | 0.93 | under 1 ms |
+| qwen3:8b | 0.94 | 0.94 | 0.93 | 0.87 | 1.6 s |
+
+The rules still score higher here, partly because the labels follow the same definition the rules
+were written for. The fair comparison, on the 100 test sentences after a person has checked them,
+comes in milestone M3.3. The LLM joins the pipeline in M3.2.
 
 ## Open the dashboard without Docker
 
