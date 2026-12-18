@@ -1,6 +1,7 @@
 """Compare the rules with the labelled sentences: python -m src.extract.evaluate [dev|test]"""
 
 import sys
+from collections.abc import Callable
 
 import pandas as pd
 
@@ -8,9 +9,15 @@ from src.extract.rules import extract_obligation
 from src.utils.config import ROOT, load_settings
 
 
-def evaluate(labels: pd.DataFrame) -> dict:
-    """Return precision and recall, and how often addressee and type are right."""
-    found = [extract_obligation(text) for text in labels["text"]]
+def evaluate(
+    labels: pd.DataFrame, extract: Callable[[str], dict | None] = extract_obligation
+) -> dict:
+    """Return precision and recall, and how often addressee and type are right.
+
+    extract is the method to score: the rules by default, or another function that returns the
+    details of an obligation, or None when the sentence has none.
+    """
+    found = [extract(text) for text in labels["text"]]
     is_found = pd.Series([f is not None for f in found], index=labels.index)
     is_true = labels["is_obligation"]
     both = is_found & is_true
