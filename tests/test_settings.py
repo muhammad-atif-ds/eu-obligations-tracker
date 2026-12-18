@@ -4,7 +4,7 @@ from src.utils.config import load_settings
 
 
 def test_settings_have_all_sections() -> None:
-    assert set(load_settings()) == {"sources", "domain", "fetching", "paths"}
+    assert set(load_settings()) == {"sources", "domain", "fetching", "paths", "llm"}
 
 
 def test_requests_are_rate_limited() -> None:
@@ -15,3 +15,8 @@ def test_requests_are_rate_limited() -> None:
 def test_text_url_accepts_a_celex_id() -> None:
     url = load_settings()["sources"]["text_url"].format(celex_id="32008L0098")
     assert url.endswith("/32008L0098")
+
+
+def test_llm_address_avoids_the_localhost_delay() -> None:
+    """On Windows, "localhost" made every LLM question wait 2 seconds (IPv6 tried first)."""
+    assert "localhost" not in load_settings()["llm"]["url"]

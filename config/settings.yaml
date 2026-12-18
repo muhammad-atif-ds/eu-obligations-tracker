@@ -28,3 +28,11 @@ paths:
   bronze: "data/bronze"
   database: "data/tracker.duckdb"   # one DuckDB file with the schemas raw, silver and gold
   labels: "data/labels"
+
+llm:
+  enabled: true             # false: only the rules run (for example in CI, which has no GPU)
+  # Ollama. 127.0.0.1 and not "localhost": on Windows, "localhost" first tries IPv6, which costs
+  # 2 seconds per question because Docker only listens on IPv4.
+  url: "http://127.0.0.1:11434"
+  model: "qwen3:8b"
+  timeout_seconds: 120
