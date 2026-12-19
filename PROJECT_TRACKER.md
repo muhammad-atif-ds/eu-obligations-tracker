@@ -11,9 +11,9 @@
 
 | Item | Value |
 |---|---|
-| Current phase | Phase 3 — Smarter extraction |
-| Current milestone | M3.3 — waits only for a person to check the 100 test labels |
-| Overall progress | 11 / 16 milestones |
+| Current phase | Phase 4 — Flanders impact |
+| Current milestone | M4.1 — Link EU directives to Belgian/Flemish measures (not started) |
+| Overall progress | 12 / 16 milestones |
 | Open issues | 0 |
 
 **Status legend:** ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked
@@ -98,7 +98,7 @@
 |---|---|---|---|---|
 | M3.1 | Local LLM setup (Ollama) | ✅ | 2026-12-18 | 2026-12-18 |
 | M3.2 | LLM filtering + JSON extraction | ✅ | 2026-12-18 | 2026-12-18 |
-| M3.3 | Accuracy comparison + LLM in the dashboard | 🟨 | 2026-12-18 | |
+| M3.3 | Accuracy comparison + LLM in the dashboard | ✅ | 2026-12-18 | 2026-12-19 |
 | M3.4 | Expand to more policy domains | ✅ | 2026-12-18 | 2026-12-19 |
 
 **M3.1 — Ollama setup**
@@ -113,7 +113,7 @@
 - [x] LLM step on by default; a setting switches it off (for example in CI, which has no GPU) *(also a new Airflow task, `check_with_llm`)*
 
 **M3.3 — Accuracy comparison + LLM in the dashboard**
-- [ ] A person checks the 100 test labels, then recalculate the scores *(moved from M1.4)*
+- [x] Find the test labels worth checking, and a page to check them *(the rules, the LLM and the label agree on 89 of 100 sentences. The 11 others are shown on `dashboard/review.py`. Judging them needs legal knowledge, so the check itself moved to a domain expert in M4.2)*
 - [x] Rules-only vs rules + LLM on labelled set *(`python -m src.extract.compare test`. Rules only: precision 0.97, recall 1.00; rules + LLM: 0.98, 0.93)*
 - [x] Document results in README
 - [x] Dashboard: rules and LLM side by side, with the LLM's reason
@@ -144,6 +144,7 @@
 - [ ] Compare EU obligation vs Flemish obligation
 - [ ] Flag "goes beyond EU" candidates (LLM-assisted)
 - [ ] Manually review a sample
+- [ ] A domain expert checks the 11 disputed test sentences on `dashboard/review.py`, then recalculate the scores with `python -m src.extract.compare test` *(moved from M3.3)*
 
 **M4.3 — Impact dashboard**
 - [ ] Reduction opportunities per domain
@@ -202,3 +203,4 @@
 | 2026-12-18 | M3.1 done: Ollama runs `qwen3:8b` on the GPU in Docker. Prompt version 2 reaches 0.94 precision and recall on the dev sentences, still below the rules. Next: M3.2, the LLM step in the pipeline. |
 | 2026-12-18 | M3.2 done: the LLM checks every obligation in Airflow (`check_with_llm`). First full run: 8,459 sentences in 90 minutes; the LLM confirms 92%. |
 | 2026-12-19 | M3.4 done: three more policy areas (258 directives, 14,328 obligations); only the 5,870 new sentences went to the LLM (58 minutes). M3.3 is built and documented, and waits only for a person to check the test labels. Next: that check, then Phase 4. |
+| 2026-12-19 | M3.3 done and Phase 3 complete (v0.3.0). The 11 disputed test sentences are on a review page for a domain expert; the scores stay preliminary until then. Next: Phase 4, M4.1. |

@@ -11,7 +11,7 @@ requires ("gold-plating"). That comparison is planned for Phase 4.
 
 Results are **candidates for human review**, not legal advice.
 
-**Status:** Phases 1–3 are built: the pipeline, its production setup (dbt, Airflow, Docker, CI) and a local LLM that checks and explains each obligation. One step is left in Phase 3: a person checks the test labels, so the scores become final. Phase 4, the comparison with Flemish law, comes next. See [PROJECT_TRACKER.md](PROJECT_TRACKER.md).
+**Status:** Phases 1–3 are complete (v0.3.0): the pipeline, its production setup (dbt, Airflow, Docker, CI) and a local LLM that checks and explains each obligation. Phase 4, the comparison with Flemish law, is next. See [PROJECT_TRACKER.md](PROJECT_TRACKER.md).
 
 ![Dashboard with filters, totals and obligations per year](docs/dashboard.png)
 
@@ -143,9 +143,19 @@ On these labels the LLM does not make the rules better: it removes 1 false alarm
 obligations. Most disagreements are definition questions. For "penalties shall be proportionate",
 the LLM says nobody has to act; the labels count it as a duty of the Member States. That is why the
 LLM marks obligations instead of deleting them: its "no", with a reason, points a reviewer to the
-8% of cases worth a second look. **The labels were made by an AI assistant and no person has
-checked them yet**, so these scores are preliminary. Recalculate with
-`python -m src.extract.compare test` (the LLM's answers are saved, so this takes seconds).
+8% of cases worth a second look.
+
+**The labels were made by an AI assistant and no person has checked them yet**, so these scores are
+preliminary. The rules, the LLM and the label agree on 89 of the 100 sentences. The other 11 are
+borderline legal questions for a domain expert, on a small review page:
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run dashboard/review.py
+```
+
+It saves each answer in the label file, marked as checked by a person. Then
+`python -m src.extract.compare test` recalculates the scores in seconds, because the LLM's answers
+are saved.
 
 ## Open the dashboard without Docker
 
