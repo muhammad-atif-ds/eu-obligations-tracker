@@ -23,6 +23,14 @@ domains:
     consumer protection: "PROT"
     safety at work: "SECU"
 
+codex:
+  # Codex Vlaanderen: the open database of Flemish law (free, no key needed)
+  api: "https://codex.opendata.api.vlaanderen.be/api"
+  page: "https://codex.vlaanderen.be/Zoeken/Document.aspx?DID={codex_id}&param=inhoud"
+  # A Codex law matches a EUR-Lex measure when at least this share of the words in its title
+  # also appear in the EUR-Lex title. Wrong matches score 0.5-0.65, right ones 0.85 or more.
+  min_word_overlap: 0.8
+
 fetching:
   delay_seconds: 1          # wait between requests, to be polite
   timeout_seconds: 60
