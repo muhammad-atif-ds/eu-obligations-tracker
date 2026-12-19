@@ -59,7 +59,14 @@ def test_duplicate_directive_is_an_error(monkeypatch) -> None:
         metadata.fetch_directives(load_settings())
 
 
+def test_a_directive_in_two_areas_is_kept_once_for_the_first(monkeypatch) -> None:
+    answer_with(monkeypatch, "32008L0098")  # the fake gives the same answer for every area
+    directives = metadata.fetch_directives(load_settings())
+    assert directives["celex_id"].tolist() == ["32008L0098"]
+    assert directives["domain"].tolist() == ["environment"]
+
+
 def test_in_force_filter_follows_the_settings() -> None:
-    domain = load_settings()["domain"]
-    assert "in-force" in metadata.build_query(domain | {"in_force_only": True})
-    assert "in-force" not in metadata.build_query(domain | {"in_force_only": False})
+    domains = load_settings()["domains"]
+    assert "in-force" in metadata.build_query("ENV", domains | {"in_force_only": True})
+    assert "in-force" not in metadata.build_query("ENV", domains | {"in_force_only": False})

@@ -4,7 +4,7 @@ from src.utils.config import load_settings
 
 
 def test_settings_have_all_sections() -> None:
-    assert set(load_settings()) == {"sources", "domain", "fetching", "paths", "llm"}
+    assert set(load_settings()) == {"sources", "domains", "fetching", "paths", "llm"}
 
 
 def test_requests_are_rate_limited() -> None:

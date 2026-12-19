@@ -65,7 +65,7 @@ No paid APIs or cloud services. Everything must run on one laptop (Windows, NVID
 **Rules for fetching:**
 - Be polite: rate-limit requests (e.g. 1 request/second) and retry with backoff.
 - Cache downloads. Never re-download a file that already exists unless forced.
-- Start with **directives only** in **one policy domain** (e.g. environment).
+- **Directives only**, in the policy areas listed in `config/settings.yaml` (environment first, more added in M3.4).
 
 ---
 
@@ -141,6 +141,7 @@ eu-obligations-tracker/
 - **acts**: `celex_id` (PK), `title`, `act_type`, `date_adopted`, `domain`, `url`, `ingested_at`
 - **sentences**: `sentence_id` (PK), `celex_id` (FK), `article_no`, `paragraph_no`, `text`
 - **obligations**: `obligation_id` (PK), `sentence_id` (FK), `celex_id` (FK), `addressee` (member_state / business / citizen / other), `obligation_type` (reporting / permit / record_keeping / prohibition / other), `deadline_text`, `method` (rule / llm), `confidence`
+- **llm_answers**: `sentence_id` (PK), `text`, `model`, `prompt_version`, `is_obligation`, `addressee`, `obligation_type`, `action`, `deadline`, `reason`, `seconds`, `answered_at`. The LLM's check of each rule obligation. Never cleared: a sentence is asked again only when its text, the model or the prompt version changes
 
 Later (Phase 4): **flemish_measures**, **directive_measure_map**, **goldplating_flags**.
 

@@ -28,6 +28,18 @@ def test_keeps_only_the_articles_and_drops_titles() -> None:
     ]
 
 
+def test_signature_in_the_same_paragraph_as_the_last_article() -> None:
+    """In some older texts (such as 31992L0002), "Done at" follows the last sentence."""
+    raw = (
+        "<html><body><p>HAS ADOPTED THIS DIRECTIVE:</p><p>Article 1</p>"
+        "<p>This Directive is addressed to the Member States. Done at Brussels, 13 May 1992.</p>"
+        "<p>ANNEX text that shall be skipped.</p></body></html>"
+    ).encode()
+    assert [p.text for p in parse_articles(raw)] == [
+        "This Directive is addressed to the Member States."
+    ]
+
+
 def test_list_items_stay_with_their_first_line() -> None:
     paragraphs = parse_articles(
         page("Article 1", "Member States shall:", "(a)", "monitor water;", "(b) report.", "Next.")

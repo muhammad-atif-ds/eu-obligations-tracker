@@ -62,10 +62,13 @@ def keep_articles_only(blocks: list[str]) -> list[str]:
     start = next((i for i, b in enumerate(blocks) if re.search(r"HA(S|VE) ADOPTED", b)), None)
     if start is None:
         raise ValueError("Start of the articles not found")
-    end = next((i for i, b in enumerate(blocks) if i > start and b.startswith("Done at")), None)
+    # Usually "Done at" starts its own paragraph. In some older texts it follows the last
+    # sentence in the same paragraph, so the text before it is kept.
+    end = next((i for i, b in enumerate(blocks) if i > start and "Done at " in b), None)
     if end is None:
         raise ValueError("End of the articles not found")
-    return blocks[start + 1 : end]
+    last_words = blocks[end].split("Done at ")[0].strip()
+    return blocks[start + 1 : end] + ([last_words] if last_words else [])
 
 
 def join_list_markers(blocks: list[str]) -> list[str]:

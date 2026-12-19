@@ -12,11 +12,16 @@ sources:
   # Page for humans to open in a browser. Stored with each act, never downloaded.
   act_page: "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:{celex_id}"
 
-domain:
-  name: "environment"
-  subject_matter: "ENV"     # EUR-Lex subject matter code
+domains:
   resource_type: "DIR"      # directives only (not delegated/implementing)
   in_force_only: true
+  # Policy areas, as name: EUR-Lex subject matter code.
+  # A directive that belongs to two areas is counted once, for the first one in this list.
+  areas:
+    environment: "ENV"
+    energy: "ENER"
+    consumer protection: "PROT"
+    safety at work: "SECU"
 
 fetching:
   delay_seconds: 1          # wait between requests, to be polite

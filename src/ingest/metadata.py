@@ -11,10 +11,10 @@ from src.utils import http
 logger = logging.getLogger(__name__)
 
 
-def build_query(domain: dict) -> str:
-    """Build the SPARQL query for the domain in settings.yaml."""
+def build_query(subject_matter: str, domains: dict) -> str:
+    """Build the SPARQL query for one policy area (a EUR-Lex subject matter code, such as ENV)."""
     in_force = ""
-    if domain["in_force_only"]:
+    if domains["in_force_only"]:
         in_force = """
         ?work cdm:resource_legal_in-force ?in_force .
         FILTER(STR(?in_force) IN ("1", "true"))"""
@@ -28,8 +28,8 @@ def build_query(domain: dict) -> str:
 
     SELECT DISTINCT ?celex_id ?title ?date_adopted WHERE {{
         ?work cdm:resource_legal_id_celex ?celex_id ;
-              cdm:work_has_resource-type rt:{domain["resource_type"]} ;
-              cdm:resource_legal_is_about_subject-matter sm:{domain["subject_matter"]} ;
+              cdm:work_has_resource-type rt:{domains["resource_type"]} ;
+              cdm:resource_legal_is_about_subject-matter sm:{subject_matter} ;
               cdm:work_date_document ?date_adopted .
         ?expression cdm:expression_belongs_to_work ?work ;
                     cdm:expression_uses_language lang:ENG ;
@@ -39,29 +39,44 @@ def build_query(domain: dict) -> str:
     """
 
 
-def fetch_directives(settings: dict) -> pd.DataFrame:
-    """Ask the endpoint for all directives in our domain. Returns one row per directive."""
+def fetch_area(name: str, subject_matter: str, settings: dict) -> pd.DataFrame:
+    """Ask the endpoint for all directives in one policy area. Returns one row per directive."""
     response = http.get(
         settings["sources"]["sparql_endpoint"],
         settings["fetching"],
         headers={"Accept": "application/sparql-results+json"},
-        params={"query": build_query(settings["domain"])},
+        params={"query": build_query(subject_matter, settings["domains"])},
     )
     if response.status_code != 200:
         raise ValueError(f"SPARQL endpoint answered with status {response.status_code}")
 
     rows = response.json()["results"]["bindings"]
     if not rows:
-        raise ValueError("The query returned no directives, so nothing was saved")
+        raise ValueError(f"The query returned no directives for {name} ({subject_matter})")
 
-    directives = pd.DataFrame([{name: cell["value"] for name, cell in row.items()} for row in rows])
+    directives = pd.DataFrame([{key: cell["value"] for key, cell in row.items()} for row in rows])
     if directives["celex_id"].duplicated().any():
-        raise ValueError("The query returned the same directive more than once")
+        raise ValueError(f"The query for {name} returned the same directive more than once")
+    directives["domain"] = name
+    logger.info("%s: %s directives", name, len(directives))
+    return directives
+
+
+def fetch_directives(settings: dict) -> pd.DataFrame:
+    """Fetch the directives of every policy area. Returns one row per directive."""
+    areas = settings["domains"]["areas"]
+    directives = pd.concat(
+        [fetch_area(name, code, settings) for name, code in areas.items()], ignore_index=True
+    )
+    # A directive in two areas is kept once, for the first area in settings.yaml
+    in_two_areas = directives["celex_id"].duplicated()
+    if in_two_areas.any():
+        logger.info("%s directives are in more than one area, counted once", in_two_areas.sum())
+    directives = directives[~in_two_areas].copy()
 
     act_page = settings["sources"]["act_page"]
     directives["date_adopted"] = pd.to_datetime(directives["date_adopted"]).dt.date
-    directives["act_type"] = settings["domain"]["resource_type"]
-    directives["domain"] = settings["domain"]["name"]
+    directives["act_type"] = settings["domains"]["resource_type"]
     directives["url"] = [act_page.format(celex_id=celex_id) for celex_id in directives["celex_id"]]
     directives["ingested_at"] = pd.Timestamp.now("UTC")
     return directives.sort_values("celex_id", ignore_index=True)
