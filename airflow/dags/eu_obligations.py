@@ -1,4 +1,4 @@
-"""The pipeline as an Airflow DAG: ingest -> link -> parse -> extract -> check -> transform, daily.
+"""The pipeline as an Airflow DAG, every morning: from EU directives to gold-plating candidates.
 
 Each task runs one step of the project in its own Python environment (/opt/pipeline-venv),
 the same way as on the command line, for example: python -m src.ingest.run
@@ -52,6 +52,9 @@ with DAG(
         # The first run asks about every sentence and takes hours. Later runs only ask about
         # new sentences. If it is stopped, the next try continues where it left off.
         ("check_with_llm", "src.extract.llm_run", "Check each obligation with the local LLM", 600),
+        ("find_flemish_obligations", "src.extract.flemish", "Find the duties in Flemish laws", 10),
+        # Like check_with_llm: long the first time, then only new or changed sentences
+        ("compare_with_eu", "src.extract.goldplating", "Compare Flemish duties with the EU", 600),
         ("transform", "src.transform.run", "Build and test the tables with dbt", 10),
     ]
     tasks = [

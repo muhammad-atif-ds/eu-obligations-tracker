@@ -5,13 +5,16 @@
 3. parse     data/bronze -> raw tables in DuckDB
 4. extract   raw sentences -> raw obligations (rules)
 5. check     the local LLM checks each obligation -> raw.llm_answers (saved, so asked only once)
-6. transform dbt builds and tests the silver and gold tables
+6. flemish   the obligations in the Flemish laws (Dutch rules) -> raw.flemish_obligations
+7. compare   each Flemish obligation against the EU (embeddings + LLM) -> raw.goldplating_answers
+8. transform dbt builds and tests the silver and gold tables
 """
 
 import argparse
 import logging
 import sys
 
+from src.extract import flemish, goldplating
 from src.extract import llm_run as check
 from src.extract import run as extract
 from src.ingest import flanders as link
@@ -37,20 +40,23 @@ def main() -> int:
     settings = load_settings()
 
     if not args.skip_download:
-        logger.info("Step 1 of 6: ingest")
+        logger.info("Step 1 of 8: ingest")
         if ingest.run(settings):
             logger.error("Some texts are missing, so the pipeline stops here. Run it again.")
             return 1
-        logger.info("Step 2 of 6: link to Flemish laws")
+        logger.info("Step 2 of 8: link to Flemish laws")
         link.run(settings)
-    logger.info("Step 3 of 6: parse")
-    parse.run(settings)
-    logger.info("Step 4 of 6: extract")
-    extract.run(settings)
-    logger.info("Step 5 of 6: check with the LLM")
-    check.run(settings)
-    logger.info("Step 6 of 6: transform (dbt)")
-    transform.run(settings)
+    steps = [
+        ("parse", parse.run),
+        ("extract", extract.run),
+        ("check with the LLM", check.run),
+        ("find the Flemish obligations", flemish.run),
+        ("compare with the EU", goldplating.run),
+        ("transform (dbt)", transform.run),
+    ]
+    for number, (name, step) in enumerate(steps, start=3):
+        logger.info("Step %s of 8: %s", number, name)
+        step(settings)
     logger.info("Pipeline finished")
     return 0
 
