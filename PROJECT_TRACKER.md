@@ -11,9 +11,9 @@
 
 | Item | Value |
 |---|---|
-| Current phase | Phase 4 — Flanders impact |
-| Current milestone | M4.4 — Final polish & write-up (in progress) |
-| Overall progress | 15 / 16 milestones |
+| Current phase | All phases complete (v1.0.0) |
+| Current milestone | — (next: the expert checks under "After v1.0.0") |
+| Overall progress | 16 / 16 milestones |
 | Open issues | 1 (the comparison's precision, see issue 23) |
 
 **Status legend:** ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked
@@ -133,7 +133,7 @@
 | M4.1 | Link EU directives to Belgian/Flemish measures | ✅ | 2026-12-19 | 2026-12-19 |
 | M4.2 | Gold-plating detection | ✅ | 2026-12-19 | 2026-12-19 |
 | M4.3 | Impact dashboard | ✅ | 2026-12-19 | 2026-12-19 |
-| M4.4 | Final polish & write-up | 🟨 | 2026-12-19 | |
+| M4.4 | Final polish & write-up | ✅ | 2026-12-19 | 2026-12-19 |
 
 **M4.1 — Linking**
 - [x] Fetch national implementing measures (Belgium) from EUR-Lex *(1,724 measures for 227 of 258 directives)*
@@ -151,9 +151,9 @@
 - [x] Drill-down: directive → Flemish law → obligations *(with the verdict, the LLM's reason and the closest EU obligation)*
 
 **M4.4 — Polish**
-- [ ] Architecture diagram
-- [ ] Final README + blog post / LinkedIn write-up
-- [ ] ✅ **Project complete**
+- [x] Architecture diagram *(README, "How it works")*
+- [x] Final README + blog post / LinkedIn write-up *(the post is a draft, to be posted by the author)*
+- [x] ✅ **Project complete** *(v1.0.0)*
 
 **After v1.0.0 — for a domain expert**
 - [ ] Check the 11 disputed EU test sentences on `dashboard/review.py`, then `python -m src.extract.compare test`
@@ -216,3 +216,4 @@
 | 2026-12-19 | M3.3 done and Phase 3 complete (v0.3.0). The 11 disputed test sentences are on a review page for a domain expert; the scores stay preliminary until then. Next: Phase 4, M4.1. |
 | 2026-12-19 | M4.1 done: a new link step finds the Flemish laws for each directive (EUR-Lex measures + Codex Vlaanderen API): 236 Flemish laws for 65 directives, with full texts. Next: M4.2, comparing obligations. |
 | 2026-12-19 | M4.2 and M4.3 done: 5,401 Flemish obligations compared with the EU (embeddings + LLM), 2,755 flagged as going beyond; a Flanders tab with a drill-down. Precision on 40 fresh samples is low (0.29), documented honestly. Next: M4.4 and v1.0.0. |
+| 2026-12-19 | M4.4 done and Phase 4 complete (v1.0.0): architecture diagram, final README, write-up draft. Open for later: the expert checks and a better search step. |
