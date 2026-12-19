@@ -2,14 +2,16 @@
 
 1. ingest    EUR-Lex -> data/bronze
 2. parse     data/bronze -> raw tables in DuckDB
-3. extract   raw sentences -> raw obligations
-4. transform dbt builds and tests the silver and gold tables
+3. extract   raw sentences -> raw obligations (rules)
+4. check     the local LLM checks each obligation -> raw.llm_answers (saved, so asked only once)
+5. transform dbt builds and tests the silver and gold tables
 """
 
 import argparse
 import logging
 import sys
 
+from src.extract import llm_run as check
 from src.extract import run as extract
 from src.ingest import run as ingest
 from src.parse import run as parse
@@ -31,15 +33,17 @@ def main() -> int:
     settings = load_settings()
 
     if not args.skip_download:
-        logger.info("Step 1 of 4: ingest")
+        logger.info("Step 1 of 5: ingest")
         if ingest.run(settings):
             logger.error("Some texts are missing, so the pipeline stops here. Run it again.")
             return 1
-    logger.info("Step 2 of 4: parse")
+    logger.info("Step 2 of 5: parse")
     parse.run(settings)
-    logger.info("Step 3 of 4: extract")
+    logger.info("Step 3 of 5: extract")
     extract.run(settings)
-    logger.info("Step 4 of 4: transform (dbt)")
+    logger.info("Step 4 of 5: check with the LLM")
+    check.run(settings)
+    logger.info("Step 5 of 5: transform (dbt)")
     transform.run(settings)
     logger.info("Pipeline finished")
     return 0

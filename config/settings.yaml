@@ -36,3 +36,8 @@ llm:
   url: "http://127.0.0.1:11434"
   model: "qwen3:8b"
   timeout_seconds: 120
+  workers: 4                # questions sent at the same time (OLLAMA_NUM_PARALLEL in docker-compose.yml)
+  # Room per question, in tokens. 4 questions x 2,048 still fit in the GPU's 8 GB; with more,
+  # part of the model moves to the much slower CPU. A question is about 650 tokens.
+  context_tokens: 2048
+  max_characters: 4000      # longer sentences don't fit in that room, so they are not asked

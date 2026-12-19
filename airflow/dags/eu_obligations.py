@@ -1,7 +1,7 @@
-"""The pipeline as an Airflow DAG: ingest -> parse -> extract -> transform, every morning.
+"""The pipeline as an Airflow DAG: ingest -> parse -> extract -> check -> transform, every morning.
 
 Each task runs one step of the project in its own Python environment (/opt/pipeline-venv),
-the same way as on the command line: python -m src.<step>.run
+the same way as on the command line, for example: python -m src.ingest.run
 """
 
 from datetime import datetime, timedelta
@@ -45,20 +45,23 @@ with DAG(
     tags=["eu-obligations"],
 ) as dag:
     steps = [
-        ("ingest", "Download new directives and their texts", 30),
-        ("parse", "Split the texts into sentences", 10),
-        ("extract", "Find obligations with the rules", 10),
-        ("transform", "Build and test the tables with dbt", 10),
+        ("ingest", "src.ingest.run", "Download new directives and their texts", 30),
+        ("parse", "src.parse.run", "Split the texts into sentences", 10),
+        ("extract", "src.extract.run", "Find obligations with the rules", 10),
+        # The first run asks about every sentence and takes hours. Later runs only ask about
+        # new sentences. If it is stopped, the next try continues where it left off.
+        ("check_with_llm", "src.extract.llm_run", "Check each obligation with the local LLM", 600),
+        ("transform", "src.transform.run", "Build and test the tables with dbt", 10),
     ]
     tasks = [
         BashOperator(
             task_id=step,
             doc=description,
-            bash_command=f"{PYTHON} -m src.{step}.run",
+            bash_command=f"{PYTHON} -m {module}",
             cwd=PROJECT,
             execution_timeout=timedelta(minutes=minutes),
         )
-        for step, description, minutes in steps
+        for step, module, description, minutes in steps
     ]
     for before, after in zip(tasks, tasks[1:]):
         before >> after

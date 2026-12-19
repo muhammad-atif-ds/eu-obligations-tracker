@@ -10,6 +10,7 @@ x-airflow-common: &airflow-common
   image: eu-obligations-airflow:3.4.1
   environment: &airflow-env
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    OLLAMA_URL: http://ollama:11434  # inside Docker, the LLM is reached by its container name
     AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg://airflow:airflow@postgres/airflow
     AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
     AIRFLOW__CORE__LOAD_EXAMPLES: "false"
@@ -94,6 +95,8 @@ services:
       - --browser.serverAddress=localhost  # shows only the local address, no lookup of the public one
       - --browser.gatherUsageStats=false  # sends no usage statistics to Streamlit
     working_dir: /opt/project
+    environment:
+      OLLAMA_URL: http://ollama:11434  # for the "Try it yourself" box
     volumes:
       - .:/opt/project:ro  # read-only: the dashboard only reads the database
     ports:
@@ -102,6 +105,11 @@ services:
 
   ollama:  # the local LLM, on http://localhost:11434, running on the NVIDIA GPU
     image: ollama/ollama:0.40.23
+    environment:
+      OLLAMA_NUM_PARALLEL: 4  # answer up to 4 questions at the same time (llm.workers in settings.yaml)
+      # No cache of old questions in memory: each question is new anyway, and the cache (up to 8 GB)
+      # grew until Docker ran out of memory and the model had to restart
+      LLAMA_ARG_CACHE_RAM: 0
     ports:
       - "127.0.0.1:11434:11434"
     volumes:

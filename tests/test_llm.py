@@ -8,7 +8,14 @@ import requests
 from src.extract import llm
 
 SETTINGS = {
-    "llm": {"url": "http://ollama", "model": "test-model", "timeout_seconds": 5, "enabled": True}
+    "llm": {
+        "url": "http://ollama",
+        "model": "test-model",
+        "timeout_seconds": 5,
+        "enabled": True,
+        "context_tokens": 2048,
+        "max_characters": 100,
+    }
 }
 
 GOOD_ANSWER = {
@@ -93,5 +100,26 @@ def test_clear_message_when_ollama_is_not_running(monkeypatch) -> None:
 
     monkeypatch.setattr(llm.requests, "post", post)
     monkeypatch.setattr(llm.time, "sleep", lambda seconds: None)
-    with pytest.raises(llm.LlmError, match="Is it running"):
+    with pytest.raises(llm.OllamaUnreachable, match="Is it running"):
         llm.ask("Member States shall report.", SETTINGS)
+
+
+def test_docker_can_point_to_another_address(monkeypatch) -> None:
+    """Inside Docker, Ollama is not on 127.0.0.1 but in the container called "ollama"."""
+    assert llm.ollama_url(SETTINGS) == "http://ollama"
+    monkeypatch.setenv("OLLAMA_URL", "http://ollama:11434")
+    assert llm.ollama_url(SETTINGS) == "http://ollama:11434"
+
+
+def test_a_sentence_too_long_for_the_model_is_not_sent(monkeypatch) -> None:
+    sent = fake_ollama(monkeypatch, json.dumps(GOOD_ANSWER))
+    with pytest.raises(llm.LlmError, match="too long"):
+        llm.ask("Member States shall report. " * 10, SETTINGS)
+    assert sent == []
+
+
+def test_the_word_null_becomes_an_empty_field(monkeypatch) -> None:
+    fake_ollama(monkeypatch, json.dumps(GOOD_ANSWER | {"deadline": "null", "action": " "}))
+    answer = llm.ask("Member States shall report.", SETTINGS)
+    assert answer["deadline"] is None
+    assert answer["action"] is None

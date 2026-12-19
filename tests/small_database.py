@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from src.extract.llm_run import create_answer_table
 from src.extract.run import find_obligations
 from src.load.database import save_table
 
@@ -19,7 +20,7 @@ ACT = {
 
 
 def fill_raw_tables(database: Path) -> None:
-    """Write the three raw tables, as the Python steps do."""
+    """Write the raw tables, as the Python steps do. The LLM has not answered anything yet."""
     sentences = pd.DataFrame(
         {
             "sentence_id": ["A-0001", "A-0002", "A-0003"],
@@ -37,3 +38,4 @@ def fill_raw_tables(database: Path) -> None:
     save_table(database, "raw.acts", pd.DataFrame([ACT]))
     save_table(database, "raw.sentences", sentences)
     save_table(database, "raw.obligations", find_obligations(sentences))
+    create_answer_table(database)

@@ -2,6 +2,7 @@
 
 import json
 import logging
+import os
 import time
 
 import requests
@@ -13,6 +14,7 @@ ADDRESSEES = ["member_state", "eu_institution", "business", "citizen", "other"]
 TYPES = ["reporting", "permit", "record_keeping", "prohibition", "other"]
 
 ATTEMPTS = 3  # tries per sentence
+WAITS = [5, 15]  # seconds before the 2nd and 3rd try: long enough for Ollama to restart
 
 # Raise this number when the prompt changes, so saved answers from an older prompt are not reused
 PROMPT_VERSION = 2
@@ -62,7 +64,16 @@ SCHEMA = {
 
 
 class LlmError(Exception):
-    """Ollama is not reachable, or its answer cannot be used."""
+    """The answer of the LLM cannot be used."""
+
+
+class OllamaUnreachable(LlmError):
+    """Ollama did not answer at all, even after trying again."""
+
+
+def ollama_url(settings: dict) -> str:
+    """The address of Ollama. Inside Docker, OLLAMA_URL points to the ollama container instead."""
+    return os.environ.get("OLLAMA_URL", settings["llm"]["url"])
 
 
 def validate(answer: dict) -> dict:
@@ -73,25 +84,39 @@ def validate(answer: dict) -> dict:
         raise LlmError(f"Unknown addressee: {answer.get('addressee')}")
     if answer.get("obligation_type") not in TYPES:
         raise LlmError(f"Unknown obligation type: {answer.get('obligation_type')}")
+    # The model sometimes writes the word "null" instead of leaving the field empty
+    for field in ("action", "deadline"):
+        if isinstance(answer.get(field), str) and answer[field].strip().lower() in (
+            "",
+            "null",
+            "none",
+        ):
+            answer[field] = None
     return answer
 
 
 def ask(sentence: str, settings: dict) -> dict:
     """Send one sentence to Ollama and return its checked answer, plus the time it took."""
     llm = settings["llm"]
+    url = ollama_url(settings)
+    if len(sentence) > llm["max_characters"]:
+        raise LlmError(f"The sentence has {len(sentence)} characters, too long for the LLM")
     request = {
         "model": llm["model"],
         "messages": [{"role": "user", "content": PROMPT.format(sentence=sentence)}],
         "format": SCHEMA,
         "stream": False,
         "think": False,  # some models first "think" at length; we only want the answer
-        "options": {"temperature": 0},  # the same sentence gives the same answer
+        "options": {
+            "temperature": 0,  # the same sentence gives the same answer
+            "num_ctx": llm["context_tokens"],
+        },
     }
     start = time.perf_counter()
     for attempt in range(1, ATTEMPTS + 1):
         try:
             response = requests.post(
-                f"{llm['url']}/api/chat", json=request, timeout=llm["timeout_seconds"]
+                f"{url}/api/chat", json=request, timeout=llm["timeout_seconds"]
             )
             response.raise_for_status()
             break
@@ -99,10 +124,10 @@ def ask(sentence: str, settings: dict) -> dict:
             if attempt < ATTEMPTS:
                 # Ollama sometimes fails once and answers the next time
                 logger.warning("Ollama failed (attempt %d of %d): %s", attempt, ATTEMPTS, error)
-                time.sleep(2)
+                time.sleep(WAITS[attempt - 1])
                 continue
-            raise LlmError(
-                f"Ollama did not answer at {llm['url']}. Is it running, and is the model "
+            raise OllamaUnreachable(
+                f"Ollama did not answer at {url}. Is it running, and is the model "
                 f"'{llm['model']}' downloaded (ollama pull {llm['model']})? Details: {error}"
             ) from error
 
