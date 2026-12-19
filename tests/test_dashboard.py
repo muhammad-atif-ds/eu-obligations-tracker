@@ -94,3 +94,13 @@ def test_try_box_without_llm(app) -> None:
     app.run()
     app.button[0].click().run()
     assert "switched off" in app.warning[0].value
+
+
+def test_flanders_tab_drills_down_to_the_obligation(app) -> None:
+    app.run()
+    assert not app.exception
+    # The first five numbers are on the EU tab, the next four on the Flanders tab
+    assert [metric.value for metric in app.metric[5:9]] == ["1", "1", "1", "1"]
+    tables = [table.value for table in app.dataframe]
+    assert tables[-2]["law_title"].tolist() == ["betreffende afval"]
+    assert tables[-1]["verdict"].tolist() == ["Stricter than the EU"]

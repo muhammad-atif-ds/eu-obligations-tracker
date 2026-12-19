@@ -10,6 +10,7 @@ import streamlit as st
 # Streamlit starts in dashboard/, so add the project folder to find src/
 sys.path.insert(0, str(Path(__file__).parents[1]))
 
+from dashboard.flanders import show_flanders  # noqa: E402
 from src.extract import llm  # noqa: E402
 from src.extract.rules import extract_obligation  # noqa: E402
 from src.load.database import read_table  # noqa: E402
@@ -252,9 +253,13 @@ def main() -> None:
         st.error("No data yet. Run `python main.py` first.")
         st.stop()
 
-    overview, try_it = st.tabs(["Obligations", "Try it yourself"])
+    overview, flanders, try_it = st.tabs(
+        ["EU obligations", "Flanders vs the EU", "Try it yourself"]
+    )
     with overview:
         show_overview(load_obligations(str(database)))
+    with flanders:
+        show_flanders(database)
     with try_it:
         show_try_box(settings)
 
