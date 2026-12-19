@@ -15,3 +15,16 @@ models:
     columns:
       - name: celex_id
         data_tests: [unique, not_null]
+  - name: directive_flemish_laws
+    description: One row per directive and the Flemish law that puts it into Flemish law
+    columns:
+      - name: celex_id
+        data_tests: [not_null]
+      - name: codex_id
+        data_tests: [not_null]
+      - name: found_by
+        description: How the law was found in Codex, by its NUMAC number or by its date and title
+      - name: word_overlap
+        description: Share of the Codex title's words that are also in the EUR-Lex title (1 = all)
+      - name: in_force
+        description: False when the Flemish law has been repealed

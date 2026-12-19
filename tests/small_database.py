@@ -1,4 +1,4 @@
-"""A tiny database with one law and three sentences, two of which are obligations."""
+"""A tiny database: one law with three sentences (two are obligations) and one Flemish law."""
 
 from pathlib import Path
 
@@ -16,6 +16,29 @@ ACT = {
     "domain": "environment",
     "url": "http://test",
     "ingested_at": pd.Timestamp("2026-01-01"),
+}
+
+# Law A is put into Flemish law by one Flemish decree, found in Codex by its date and title
+MEASURE = {
+    "celex_id": "A",
+    "measure_id": "A-BEL-1",
+    "title": "VLAAMSE OVERHEID - 1 JUNI 2010. - Decreet betreffende afval",
+    "act_type": "Decreet",
+    "date_document": pd.Timestamp("2010-07-01"),
+    "codex_id": 7,
+    "found_by": "date and title",
+    "word_overlap": 1.0,
+}
+FLEMISH_LAW = {
+    "codex_id": 7,
+    "title": "betreffende afval",
+    "law_type": "Decreet",
+    "date_made": "2010-06-01",
+    "date_published": "2010-07-01",
+    "numac": 2010012345,
+    "is_federal": False,
+    "in_force": True,
+    "url": "http://codex/7",
 }
 
 
@@ -39,3 +62,5 @@ def fill_raw_tables(database: Path) -> None:
     save_table(database, "raw.sentences", sentences)
     save_table(database, "raw.obligations", find_obligations(sentences))
     create_answer_table(database)
+    save_table(database, "raw.belgian_measures", pd.DataFrame([MEASURE]))
+    save_table(database, "raw.flemish_laws", pd.DataFrame([FLEMISH_LAW]))

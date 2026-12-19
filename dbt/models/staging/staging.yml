@@ -74,3 +74,35 @@ models:
               arguments: {values: [reporting, record_keeping, permit, prohibition, other]}
       - name: reason
         data_tests: [not_null, not_blank]
+
+  - name: stg_belgian_measures
+    description: One row per Belgian measure and directive, from EUR-Lex
+    columns:
+      - name: measure_id
+        description: EUR-Lex ID of the measure, such as 72008L0098BEL_190435
+        data_tests: [not_null]
+      - name: celex_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_acts'), field: celex_id}
+      - name: codex_id
+        description: The law in Codex Vlaanderen, empty when not found
+        data_tests:
+          - relationships:
+              arguments: {to: ref('stg_flemish_laws'), field: codex_id}
+      - name: found_by
+        data_tests:
+          - accepted_values:
+              arguments: {values: [numac, date and title]}
+
+  - name: stg_flemish_laws
+    description: One row per law found in Codex Vlaanderen
+    columns:
+      - name: codex_id
+        data_tests: [unique, not_null]
+      - name: title
+        data_tests: [not_null, not_blank]
+      - name: is_federal
+        description: Codex also holds some federal laws. Only the others are Flemish.
+        data_tests: [not_null]
