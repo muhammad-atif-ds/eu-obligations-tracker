@@ -147,7 +147,12 @@ eu-obligations-tracker/
 - **flemish_laws**: `codex_id` (PK), `title`, `law_type`, `date_made`, `date_published`, `numac`, `is_federal`, `in_force`, `url`
 - dbt mart **directive_flemish_laws**: one row per directive and Flemish (not federal) law
 
-Later (Phase 4): **goldplating_flags**.
+- **flemish_sentences**: `flemish_sentence_id` (PK), `codex_id` (FK), `article_no`, `text`, `is_amendment`. Only the current articles of laws in force, no annexes
+- **flemish_obligations**: `flemish_obligation_id` (PK), `flemish_sentence_id` (FK), `codex_id`, `addressee` (government / business / citizen / other), `obligation_type`, `deadline_text`. Found by Dutch regex rules
+- **embeddings**: `text_hash` + `model` (PK), `vector`. Never cleared, so a text is embedded only once
+- **goldplating_matches**: `flemish_obligation_id`, `rank`, `sentence_id`, `similarity`. The closest EU obligations of the law's own directives
+- **goldplating_answers**: `flemish_obligation_id` (PK), `text`, `eu_sentence_ids`, `model`, `prompt_version`, `verdict` (implements / stricter / extra / government_task / not_an_obligation), the LLM's facts (`creates_duty`, `addressee`, `eu_match_sentence_id`, `flemish_rule`, `eu_rule`, `comparison`), `reason`, `seconds`, `answered_at`. The verdict is set by code from the facts. Never cleared
+- dbt mart **goldplating_flags**: one row per Flemish obligation with its verdict, the closest EU obligation, the law and the directive. `goes_beyond_eu` marks the candidates
 
 ---
 

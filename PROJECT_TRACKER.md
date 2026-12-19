@@ -12,9 +12,9 @@
 | Item | Value |
 |---|---|
 | Current phase | Phase 4 — Flanders impact |
-| Current milestone | M4.2 — Gold-plating detection (not started) |
-| Overall progress | 13 / 16 milestones |
-| Open issues | 0 |
+| Current milestone | M4.4 — Final polish & write-up (in progress) |
+| Overall progress | 15 / 16 milestones |
+| Open issues | 1 (the comparison's precision, see issue 23) |
 
 **Status legend:** ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked
 
@@ -131,9 +131,9 @@
 | ID | Milestone | Status | Started | Done |
 |---|---|---|---|---|
 | M4.1 | Link EU directives to Belgian/Flemish measures | ✅ | 2026-12-19 | 2026-12-19 |
-| M4.2 | Gold-plating detection | ⬜ | | |
-| M4.3 | Impact dashboard | ⬜ | | |
-| M4.4 | Final polish & write-up | ⬜ | | |
+| M4.2 | Gold-plating detection | ✅ | 2026-12-19 | 2026-12-19 |
+| M4.3 | Impact dashboard | ✅ | 2026-12-19 | 2026-12-19 |
+| M4.4 | Final polish & write-up | 🟨 | 2026-12-19 | |
 
 **M4.1 — Linking**
 - [x] Fetch national implementing measures (Belgium) from EUR-Lex *(1,724 measures for 227 of 258 directives)*
@@ -141,19 +141,24 @@
 - [x] Mapping table: directive ↔ Flemish law *(`gold.directive_flemish_laws`: 65 directives, 341 pairs)*
 
 **M4.2 — Gold-plating detection**
-- [ ] Compare EU obligation vs Flemish obligation
-- [ ] Flag "goes beyond EU" candidates (LLM-assisted)
-- [ ] Manually review a sample
-- [ ] A domain expert checks the 11 disputed test sentences on `dashboard/review.py`, then recalculate the scores with `python -m src.extract.compare test` *(moved from M3.3)*
+- [x] Compare EU obligation vs Flemish obligation *(Dutch rules find 5,401 obligations in 212 Flemish laws; `bge-m3` embeddings find the 3 closest EU obligations of the law's own directives; the LLM answers facts and code sets the verdict. 94 minutes for all)*
+- [x] Flag "goes beyond EU" candidates (LLM-assisted) *(2,755: 305 stricter, 2,450 not in the directive, in 155 laws behind 51 directives; `gold.goldplating_flags`)*
+- [x] Manually review a sample *(40 random obligations, labelled before looking at the answers: precision 0.29, recall 0.40 for "goes beyond". The flags are a list to review. A page for an expert: `dashboard/review_goldplating.py`)*
+- [x] A page for a domain expert to check the 11 disputed test sentences (`dashboard/review.py`) and the 40 gold-plating samples. The check itself waits for the expert: see "After v1.0.0" below
 
 **M4.3 — Impact dashboard**
-- [ ] Reduction opportunities per domain
-- [ ] Drill-down: directive → Flemish law → obligations
+- [x] Reduction opportunities per domain *(a "Flanders vs the EU" tab: stacked bars, stricter / not in the directive)*
+- [x] Drill-down: directive → Flemish law → obligations *(with the verdict, the LLM's reason and the closest EU obligation)*
 
 **M4.4 — Polish**
 - [ ] Architecture diagram
 - [ ] Final README + blog post / LinkedIn write-up
 - [ ] ✅ **Project complete**
+
+**After v1.0.0 — for a domain expert**
+- [ ] Check the 11 disputed EU test sentences on `dashboard/review.py`, then `python -m src.extract.compare test`
+- [ ] Check the 40 gold-plating samples on `dashboard/review_goldplating.py`, then `python -m src.extract.goldplating_score`
+- [ ] Improve the search for the closest EU obligations (more candidates, EU regulations, annexes), then measure again
 
 ---
 
@@ -181,6 +186,9 @@
 | 18 | 2026-12-19 | M3.4 | Parsing failed for one older directive (31992L0002) | Solved | Its "Done at Brussels" line is in the same paragraph as the last article. The parser now finds it inside a paragraph too, with a test; the 13,888 environment sentences did not change |
 | 19 | 2026-12-19 | M4.1 | EUR-Lex gives no Codex ID for a Belgian measure, and its reference numbers are messy | Solved | Look up the NUMAC when there is one, else take the date from the title and keep the Codex law of that day whose title shares at least 80% of its words. Matches under 90% were checked by hand |
 | 20 | 2026-12-19 | M4.1 | The first query found Belgian measures for only 55 directives, none after 2020 | Solved | EUR-Lex uses a different link for newer measures (`..._implements_resource_legal`). The query asks for both: 227 directives |
+| 21 | 2026-12-19 | M4.2 | Asked to judge directly ("is this gold-plating?"), the LLM said yes to 22 of 24 trial obligations | Solved | The LLM answers facts, code sets the verdict, and "stricter" needs a similarity of at least 0.65 |
+| 22 | 2026-12-19 | M4.2 | The full comparison stopped at its first save: the answer table came from a trial with older columns | Solved | Dropped the empty trial table and ran again (94 minutes) |
+| 23 | 2026-12-19 | M4.2 | On 40 fresh samples only 4 of 14 "goes beyond" flags were right (precision 0.29): often none of the 3 closest EU sentences is the right one | Open | Documented as the main limit; the flags are a list to review. Next: more candidates and a check by an expert |
 
 ---
 
@@ -207,3 +215,4 @@
 | 2026-12-19 | M3.4 done: three more policy areas (258 directives, 14,328 obligations); only the 5,870 new sentences went to the LLM (58 minutes). M3.3 is built and documented, and waits only for a person to check the test labels. Next: that check, then Phase 4. |
 | 2026-12-19 | M3.3 done and Phase 3 complete (v0.3.0). The 11 disputed test sentences are on a review page for a domain expert; the scores stay preliminary until then. Next: Phase 4, M4.1. |
 | 2026-12-19 | M4.1 done: a new link step finds the Flemish laws for each directive (EUR-Lex measures + Codex Vlaanderen API): 236 Flemish laws for 65 directives, with full texts. Next: M4.2, comparing obligations. |
+| 2026-12-19 | M4.2 and M4.3 done: 5,401 Flemish obligations compared with the EU (embeddings + LLM), 2,755 flagged as going beyond; a Flanders tab with a drill-down. Precision on 40 fresh samples is low (0.29), documented honestly. Next: M4.4 and v1.0.0. |

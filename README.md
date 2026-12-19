@@ -2,18 +2,62 @@
 
 [![CI](https://github.com/muhammad-atif-ds/eu-obligations-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/muhammad-atif-ds/eu-obligations-tracker/actions/workflows/ci.yml)
 
-A data engineering pipeline that downloads EU directives from EUR-Lex, finds the sentences that
-create obligations with text rules, checks each one with a local LLM, and shows them in a dashboard.
-It covers four policy areas: environment, energy, consumer protection and safety at work.
+A data engineering pipeline that finds where Flemish law asks more than the EU requires
+("gold-plating"), so the Flemish government knows where it could cut rules.
 
-The long-term goal is to compare them with Flemish law and find where it goes beyond what the EU
-requires ("gold-plating"). That comparison is planned for Phase 4.
+1. It downloads 258 EU directives from EUR-Lex (environment, energy, consumer protection and safety
+   at work), finds the 14,328 sentences that create obligations with text rules, and checks each
+   one with a local LLM.
+2. It links each directive to the Flemish laws that put it into Flemish law (236 laws), and finds
+   the 5,401 obligations in them with Dutch text rules.
+3. It compares each Flemish obligation with the closest EU obligations, using a multilingual
+   embedding model and the local LLM, and flags those that are stricter or not in the directive.
 
 Results are **candidates for human review**, not legal advice.
 
-**Status:** Phases 1–3 are complete (v0.3.0): the pipeline, its production setup (dbt, Airflow, Docker, CI) and a local LLM that checks and explains each obligation. Phase 4, the comparison with Flemish law, is next. See [PROJECT_TRACKER.md](PROJECT_TRACKER.md).
+**Status:** complete (v1.0.0). All four phases are done: the pipeline, its production setup (dbt,
+Airflow, Docker, CI), the local LLM, and the comparison with Flemish law. See
+[PROJECT_TRACKER.md](PROJECT_TRACKER.md).
 
-![Dashboard with filters, totals and obligations per year](docs/dashboard.png)
+![The Flanders tab: Flemish obligations that go beyond the EU, per domain](docs/flanders.png)
+
+## How it works
+
+```mermaid
+flowchart LR
+    subgraph sources[Free, open sources]
+        eurlex[(EUR-Lex<br/>SPARQL + texts)]
+        codex[(Codex Vlaanderen<br/>open API)]
+    end
+    subgraph python[Python steps]
+        ingest[1 Ingest] --> parse[3 Parse] --> extract[4 Extract<br/>EU rules]
+        link[2 Link<br/>Belgian measures → Flemish laws]
+        extract --> check[5 Check<br/>LLM]
+        flemish[6 Flemish duties<br/>Dutch rules] --> compare[7 Compare<br/>embeddings + LLM]
+    end
+    subgraph duckdb[DuckDB: data/tracker.duckdb]
+        bronze[(bronze files)]
+        raw[(raw)]
+        silver[(silver views)]
+        gold[(gold tables)]
+    end
+    ollama{{Ollama on the GPU<br/>qwen3:8b + bge-m3}}
+    eurlex --> ingest --> bronze
+    eurlex --> link
+    codex --> link --> raw
+    parse --> raw
+    raw --> flemish
+    check -.-> ollama
+    compare -.-> ollama
+    raw --> dbt[8 dbt<br/>tests + models] --> silver --> gold
+    gold --> dashboard([Streamlit dashboard])
+    airflow[[Airflow, daily 7:00]] -. runs .-> python
+    airflow -. runs .-> dbt
+```
+
+Everything runs on one laptop with `docker compose up -d`: Airflow (scheduler, web page and its
+Postgres database), the dashboard and Ollama. GitHub Actions runs ruff, pytest and the DAG tests on
+every push.
 
 ## Setup (Windows, Python 3.13)
 
@@ -35,17 +79,20 @@ py -3.13 -m venv .venv
 | 3. Parse | Splits the texts into articles and sentences | `raw.acts`, `raw.sentences` |
 | 4. Extract | Finds obligations with text rules | `raw.obligations` |
 | 5. Check | A local LLM reads each obligation and gives its own answer and a reason | `raw.llm_answers` |
-| 6. Transform | dbt cleans, joins and tests the tables | `silver` views, `gold.obligations`, `gold.obligations_per_act`, `gold.directive_flemish_laws` |
+| 6. Flemish duties | Splits the Flemish laws into sentences and finds obligations with Dutch rules | `raw.flemish_sentences`, `raw.flemish_obligations` |
+| 7. Compare | Finds the closest EU obligations and lets the LLM compare them | `raw.goldplating_matches`, `raw.goldplating_answers` |
+| 8. Transform | dbt cleans, joins and tests the tables | `silver` views, `gold.obligations`, `gold.obligations_per_act`, `gold.directive_flemish_laws`, `gold.goldplating_flags` |
 
 All tables are in one DuckDB file, `data/tracker.duckdb`. The check step needs the local LLM (see
-below). The first run is long: about 8 minutes of downloads and 2.5 hours of LLM questions. Every
+below). The first run is long: about 20 minutes of downloads and 4 hours of LLM questions. Every
 answer is saved, so later runs only ask about new sentences and take under a minute. Use
 `--skip-download` to work offline with the files and Flemish laws you already have, or set `llm.enabled: false` in
 `config/settings.yaml` to run without the LLM.
 
 Each step can also run alone: `python -m src.ingest.run`, `python -m src.ingest.flanders`,
 `python -m src.parse.run`,
-`python -m src.extract.run`, `python -m src.extract.llm_run` and `python -m src.transform.run`.
+`python -m src.extract.run`, `python -m src.extract.llm_run`, `python -m src.extract.flemish`,
+`python -m src.extract.goldplating` and `python -m src.transform.run`.
 The settings are in `config/settings.yaml`, including the policy areas: adding one is one line.
 
 ## How the tables are built
@@ -61,6 +108,8 @@ flowchart LR
     raw_answers[raw.llm_answers] --> stg_llm_answers
     raw_measures[raw.belgian_measures] --> stg_belgian_measures
     raw_laws[raw.flemish_laws] --> stg_flemish_laws
+    raw_flemish[raw.flemish_obligations] --> stg_flemish_obligations
+    raw_compare[raw.goldplating_answers] --> stg_goldplating_answers
     subgraph silver
         stg_acts --> int[int_obligations_with_context]
         stg_sentences --> int
@@ -68,12 +117,18 @@ flowchart LR
         stg_llm_answers --> int
         stg_belgian_measures
         stg_flemish_laws
+        stg_flemish_obligations
+        stg_goldplating_answers
     end
     subgraph gold
         obligations
         per_act[obligations_per_act]
         links[directive_flemish_laws]
+        flags[goldplating_flags]
     end
+    stg_flemish_obligations --> flags
+    stg_goldplating_answers --> flags
+    stg_flemish_laws --> flags
     stg_belgian_measures --> links
     stg_flemish_laws --> links
     stg_acts --> links
@@ -81,9 +136,10 @@ flowchart LR
     int --> per_act
     stg_acts --> per_act
     obligations --> dashboard([Dashboard])
+    flags --> dashboard
 ```
 
-dbt also runs 48 data tests, for example that IDs are unique and that every obligation belongs to an
+dbt also runs 65 data tests, for example that IDs are unique and that every obligation belongs to an
 existing sentence. If a test fails, the pipeline stops with an error. To create the documentation of
 all tables, run this and open `dbt/target/static_index.html`:
 
@@ -93,7 +149,7 @@ all tables, run this and open `dbt/target/static_index.html`:
 
 ## Run it every day with Airflow
 
-[Airflow](https://airflow.apache.org) runs the same six steps every day at 7:00, in Docker. It needs
+[Airflow](https://airflow.apache.org) runs the same eight steps every day at 7:00, in Docker. It needs
 [Docker Desktop](https://www.docker.com/products/docker-desktop/). One command starts Airflow, the dashboard and the local LLM:
 
 ```powershell
@@ -107,7 +163,8 @@ http://localhost:8501.
 
 ```mermaid
 flowchart LR
-    ingest --> link_flanders --> parse --> extract --> check_with_llm --> transform
+    ingest --> link_flanders --> parse --> extract --> check_with_llm
+    check_with_llm --> find_flemish_obligations --> compare_with_eu --> transform
 ```
 
 - A step that fails is tried again twice, 5 minutes apart.
@@ -198,6 +255,55 @@ Consumer protection and safety at work are mostly federal matters in Belgium: 11
 directives have Belgian measures, but almost none are Flemish. The full text of each Flemish law
 (87 MB in all) is saved in `data/bronze/codex/laws/` for the next step, the comparison.
 
+## Comparing Flemish obligations with the EU
+
+This is the last step: for each obligation in a Flemish law, does Flanders ask more than the
+directive the law implements?
+
+1. **Flemish obligations.** The current articles of the 212 Flemish laws in force are split into
+   89,202 sentences. Dutch text rules ("moet", "is verplicht", "is verboden", ...) find **5,401**
+   obligations in 3 seconds. Definitions and changes to other laws are skipped.
+2. **The closest EU obligations.** An embedding model, [`bge-m3`](https://ollama.com/library/bge-m3),
+   turns each sentence into a vector. It understands Dutch and English, so a Flemish sentence and
+   the English EU sentence it comes from end up close together. For each Flemish obligation, the 3
+   closest EU obligations **of the directives its own law implements** are kept.
+3. **The LLM answers facts, the code decides.** The LLM gets the Flemish sentence and the 3 EU
+   sentences, and answers small questions: does the sentence create a duty, for whom, which EU
+   sentence is about the same thing, what each rule asks, and which asks more. Plain Python turns
+   the facts into a verdict:
+
+| Verdict | When | Count |
+|---|---|---|
+| Not in the EU directive ("extra") | A duty for businesses or citizens, and none of the EU sentences is about the same thing | 2,450 |
+| Stricter than the EU | The same subject, Flanders asks more, and the two sentences are at least 0.65 similar | 305 |
+| Implements the EU rule | The same subject, not asking more | 1,282 |
+| Task for the government | A duty for a Flemish government body | 1,270 |
+| Not an obligation | The rules were wrong | 94 |
+
+"Stricter" and "extra" together are the gold-plating candidates: **2,755 obligations in 155 laws,
+behind 51 directives**. Like the EU check, every answer is saved and a duty is asked again only
+when its text, its EU candidates, the model or the prompt version change. The first run took 94
+minutes; the next day takes seconds.
+
+**How good is it?** I tuned the questions on 24 obligations, then labelled 40 other ones, chosen at
+random, *before* looking at the answers (`data/labels/goldplating_sample.csv`). On those 40:
+
+| | |
+|---|---|
+| Same verdict as my label | 19 of 40 (47%) |
+| "Goes beyond" flags that are right | 4 of 14 (precision 0.29) |
+| Gold-plating in my labels that is flagged | 4 of 10 (recall 0.40) |
+
+So the flags are **a list to review, not findings**. The main cause is the search step: when none
+of the 3 closest EU sentences is the right one, the LLM finds no match and the verdict becomes
+"extra". Other errors are the LLM calling the same rule "stricter". My labels are not a lawyer's
+either: `dashboard/review_goldplating.py` lets an expert check the 40 and recalculate the scores
+with `python -m src.extract.goldplating_score`.
+
+The dashboard's **Flanders vs the EU** tab shows the candidates per domain, and a drill-down from
+a directive to its Flemish laws to each obligation, with the LLM's reason and the closest EU
+sentence.
+
 ## Open the dashboard without Docker
 
 ```powershell
@@ -206,7 +312,7 @@ directives have Belgian measures, but almost none are Flemish. The full text of 
 
 Then open http://localhost:8501 in your browser.
 
-## Results so far
+## Results
 
 | Policy area | Directives | Obligations (rules) | Confirmed by the LLM |
 |---|---|---|---|
@@ -228,7 +334,9 @@ Time per step, in Airflow on one laptop:
 | Parse (23,463 sentences) | 26 s | 26 s |
 | Extract (rules) | 2 s | 2 s |
 | Check with the LLM | 2.5 h (14,328 questions) | 0 s |
-| Transform (dbt) | 14 s | 14 s |
+| Flemish obligations (rules) | 3 s | 3 s |
+| Compare with the EU (5,401 questions) | 94 min | seconds |
+| Transform (dbt) | 15 s | 15 s |
 
 The database is 29 MB and the downloaded texts 80 MB. The rules' own scores are in the table
 above, under "Rules only".
@@ -246,6 +354,10 @@ above, under "Rules only".
 - About half of the linked Flemish laws (116 of 236) only change an older law ("tot wijziging
   van ..."). The older law itself is only linked if Belgium reported it to EUR-Lex.
 - The links are only as complete as what Belgium reported to the EU.
+- The comparison shows the LLM only the 3 closest EU sentences, so many "extra" flags are a missed
+  match (see the scores above). Duties that come from EU regulations, which are not downloaded,
+  also look "extra".
+- Annexes are skipped on both sides, and many technical limits are in annexes.
 
 ## How AI was used
 
