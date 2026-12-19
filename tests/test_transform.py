@@ -31,6 +31,14 @@ def test_dbt_builds_the_final_tables(tmp_path) -> None:
     per_act = read_table(database, "SELECT * FROM gold.obligations_per_act ORDER BY celex_id")
     assert per_act["obligations"].tolist() == [2, 0]  # a law without obligations still shows
 
+    flags = read_table(database, "SELECT * FROM gold.goldplating_flags")
+    assert flags["verdict"].tolist() == ["stricter"]
+    assert flags["goes_beyond_eu"].tolist() == [True]
+    assert flags["eu_text"].tolist() == ["Member States shall report on waste."]
+    assert flags["domain"].tolist() == ["environment"]
+    links = read_table(database, "SELECT * FROM gold.directive_flemish_laws")
+    assert links[["celex_id", "codex_id"]].values.tolist() == [["A", 7]]
+
 
 def test_dbt_stops_on_bad_data(tmp_path) -> None:
     database = tmp_path / "test.duckdb"

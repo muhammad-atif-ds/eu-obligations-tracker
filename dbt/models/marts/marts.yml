@@ -28,3 +28,15 @@ models:
         description: Share of the Codex title's words that are also in the EUR-Lex title (1 = all)
       - name: in_force
         description: False when the Flemish law has been repealed
+  - name: goldplating_flags
+    description: One row per Flemish obligation, with the LLM's verdict. goes_beyond_eu marks the gold-plating candidates, for a person to review
+    columns:
+      - name: flemish_obligation_id
+        data_tests: [unique, not_null]
+      - name: verdict
+        description: Empty when the LLM has not compared this obligation yet
+      - name: goes_beyond_eu
+        description: True for the verdicts "stricter" and "extra"
+        data_tests: [not_null]
+      - name: closest_similarity
+        description: How close in meaning the closest EU obligation is (1 = the same)

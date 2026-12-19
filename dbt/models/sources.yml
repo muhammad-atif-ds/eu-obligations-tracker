@@ -16,3 +16,11 @@ sources:
         description: Belgian laws that put our directives into national law (EUR-Lex), with their Codex ID when found
       - name: flemish_laws
         description: The laws found in Codex Vlaanderen, the open database of Flemish law
+      - name: flemish_sentences
+        description: One row per sentence in the articles of the Flemish laws in force
+      - name: flemish_obligations
+        description: One row per Flemish sentence that the Dutch rules see as an obligation
+      - name: goldplating_matches
+        description: For each Flemish obligation, the closest EU obligations of its directives (by meaning)
+      - name: goldplating_answers
+        description: The LLM's comparison of each Flemish obligation with the EU. Never cleared.

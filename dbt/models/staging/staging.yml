@@ -106,3 +106,38 @@ models:
       - name: is_federal
         description: Codex also holds some federal laws. Only the others are Flemish.
         data_tests: [not_null]
+
+  - name: stg_flemish_obligations
+    description: One row per sentence in a Flemish law that the Dutch rules see as an obligation
+    columns:
+      - name: flemish_obligation_id
+        data_tests: [unique, not_null]
+      - name: codex_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_flemish_laws'), field: codex_id}
+      - name: text
+        data_tests: [not_null, not_blank]
+      - name: rule_addressee
+        data_tests:
+          - accepted_values:
+              arguments: {values: [business, citizen, government, other]}
+
+  - name: stg_goldplating_answers
+    description: The LLM's comparison of each Flemish obligation with the closest EU obligations
+    columns:
+      - name: flemish_obligation_id
+        data_tests: [unique, not_null]
+      - name: verdict
+        description: implements, stricter, extra, government_task or not_an_obligation. Decided by code from the LLM's answers
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [implements, stricter, extra, government_task, not_an_obligation]}
+      - name: eu_match_sentence_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('stg_sentences'), field: sentence_id}
+      - name: reason
+        data_tests: [not_null, not_blank]
