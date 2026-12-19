@@ -1,9 +1,11 @@
-"""A tiny database: one law with three sentences (two are obligations) and one Flemish law."""
+"""A tiny database: one EU law with three sentences (two are obligations), and one Flemish law
+with one obligation that the LLM compared with the EU."""
 
 from pathlib import Path
 
 import pandas as pd
 
+from src.extract import goldplating
 from src.extract.llm_run import create_answer_table
 from src.extract.run import find_obligations
 from src.load.database import save_table
@@ -41,6 +43,45 @@ FLEMISH_LAW = {
     "url": "http://codex/7",
 }
 
+FLEMISH_SENTENCE = {
+    "flemish_sentence_id": "7-00001",
+    "codex_id": 7,
+    "article_no": "3",
+    "text": "De exploitant moet binnen 10 dagen melden.",
+    "is_amendment": False,
+}
+FLEMISH_OBLIGATION = {
+    "flemish_obligation_id": "FO-7-00001",
+    "flemish_sentence_id": "7-00001",
+    "codex_id": 7,
+    "addressee": "business",
+    "obligation_type": "reporting",
+    "deadline_text": "binnen 10 dagen",
+}
+MATCH = {
+    "flemish_obligation_id": "FO-7-00001",
+    "rank": 1,
+    "sentence_id": "A-0001",
+    "similarity": 0.7,
+}
+COMPARISON = {
+    "flemish_obligation_id": "FO-7-00001",
+    "text": "De exploitant moet binnen 10 dagen melden.",
+    "eu_sentence_ids": "A-0001",
+    "model": "test",
+    "prompt_version": 1,
+    "verdict": "stricter",
+    "creates_duty": True,
+    "addressee": "business",
+    "eu_match_sentence_id": "A-0001",
+    "flemish_rule": "10 days",
+    "eu_rule": "no deadline",
+    "comparison": "flemish_asks_more",
+    "reason": "Flanders adds a deadline.",
+    "seconds": 1.0,
+    "answered_at": pd.Timestamp("2026-01-01"),
+}
+
 
 def fill_raw_tables(database: Path) -> None:
     """Write the raw tables, as the Python steps do. The LLM has not answered anything yet."""
@@ -64,3 +105,8 @@ def fill_raw_tables(database: Path) -> None:
     create_answer_table(database)
     save_table(database, "raw.belgian_measures", pd.DataFrame([MEASURE]))
     save_table(database, "raw.flemish_laws", pd.DataFrame([FLEMISH_LAW]))
+    save_table(database, "raw.flemish_sentences", pd.DataFrame([FLEMISH_SENTENCE]))
+    save_table(database, "raw.flemish_obligations", pd.DataFrame([FLEMISH_OBLIGATION]))
+    save_table(database, "raw.goldplating_matches", pd.DataFrame([MATCH]))
+    goldplating.create_tables(database)
+    goldplating.save_answers(database, pd.DataFrame([COMPARISON]))

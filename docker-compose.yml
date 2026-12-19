@@ -127,11 +127,12 @@ services:
       retries: 5
     restart: unless-stopped
 
-  ollama-init:  # runs once: downloads the model if it is missing (about 5 GB the first time)
+  ollama-init:  # runs once: downloads the models if they are missing (about 6 GB the first time)
     image: ollama/ollama:0.40.23
     environment:
       OLLAMA_HOST: ollama:11434
-    entrypoint: ["ollama", "pull", "qwen3:8b"]  # the same model as llm.model in config/settings.yaml
+    # The same models as llm.model and goldplating.embedding_model in config/settings.yaml
+    entrypoint: ["/bin/sh", "-c", "ollama pull qwen3:8b && ollama pull bge-m3"]
     depends_on:
       ollama:
         condition: service_healthy

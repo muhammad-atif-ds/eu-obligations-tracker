@@ -54,3 +54,15 @@ llm:
   # part of the model moves to the much slower CPU. A question is about 650 tokens.
   context_tokens: 2048
   max_characters: 4000      # longer sentences don't fit in that room, so they are not asked
+
+goldplating:
+  # Multilingual embedding model (Ollama): finds the EU sentences closest in meaning to a Dutch one
+  embedding_model: "bge-m3"
+  candidates: 3             # EU sentences shown to the LLM for each Flemish obligation
+  # Texts are cut to these lengths, so a question fits in llm.context_tokens (2,048 tokens).
+  # The question uses the same model, workers and room as the obligation check.
+  flemish_characters: 1200
+  eu_characters: 500
+  # "stricter" only when the two sentences are this close in meaning (1 = the same). On trial
+  # sentences, pairs about the same rule scored 0.70, unrelated pairs 0.57-0.61.
+  min_similarity_stricter: 0.65

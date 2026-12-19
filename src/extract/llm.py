@@ -95,21 +95,23 @@ def validate(answer: dict) -> dict:
     return answer
 
 
-def ask(sentence: str, settings: dict) -> dict:
-    """Send one sentence to Ollama and return its checked answer, plus the time it took."""
+def chat(prompt: str, schema: dict, settings: dict, context_tokens: int) -> dict:
+    """Send one prompt to Ollama and return its JSON answer, plus the time it took.
+
+    Tries again when Ollama fails, and raises OllamaUnreachable if it never answers.
+    Used for every question in the project, so all of them get the same retries.
+    """
     llm = settings["llm"]
     url = ollama_url(settings)
-    if len(sentence) > llm["max_characters"]:
-        raise LlmError(f"The sentence has {len(sentence)} characters, too long for the LLM")
     request = {
         "model": llm["model"],
-        "messages": [{"role": "user", "content": PROMPT.format(sentence=sentence)}],
-        "format": SCHEMA,
+        "messages": [{"role": "user", "content": prompt}],
+        "format": schema,
         "stream": False,
         "think": False,  # some models first "think" at length; we only want the answer
         "options": {
-            "temperature": 0,  # the same sentence gives the same answer
-            "num_ctx": llm["context_tokens"],
+            "temperature": 0,  # the same question gives the same answer
+            "num_ctx": context_tokens,
         },
     }
     start = time.perf_counter()
@@ -135,6 +137,14 @@ def ask(sentence: str, settings: dict) -> dict:
         answer = json.loads(response.json()["message"]["content"])
     except (KeyError, ValueError) as error:
         raise LlmError(f"The answer is not valid JSON: {response.text[:200]}") from error
-    answer = validate(answer)
     answer["seconds"] = round(time.perf_counter() - start, 2)
     return answer
+
+
+def ask(sentence: str, settings: dict) -> dict:
+    """Ask if one EU sentence is an obligation. Returns the checked answer and its time."""
+    llm = settings["llm"]
+    if len(sentence) > llm["max_characters"]:
+        raise LlmError(f"The sentence has {len(sentence)} characters, too long for the LLM")
+    prompt = PROMPT.format(sentence=sentence)
+    return validate(chat(prompt, SCHEMA, settings, llm["context_tokens"]))
