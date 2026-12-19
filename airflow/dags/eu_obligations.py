@@ -1,4 +1,4 @@
-"""The pipeline as an Airflow DAG: ingest -> parse -> extract -> check -> transform, every morning.
+"""The pipeline as an Airflow DAG: ingest -> link -> parse -> extract -> check -> transform, daily.
 
 Each task runs one step of the project in its own Python environment (/opt/pipeline-venv),
 the same way as on the command line, for example: python -m src.ingest.run
@@ -46,6 +46,7 @@ with DAG(
 ) as dag:
     steps = [
         ("ingest", "src.ingest.run", "Download new directives and their texts", 30),
+        ("link_flanders", "src.ingest.flanders", "Find the Flemish laws for each directive", 30),
         ("parse", "src.parse.run", "Split the texts into sentences", 10),
         ("extract", "src.extract.run", "Find obligations with the rules", 10),
         # The first run asks about every sentence and takes hours. Later runs only ask about

@@ -29,7 +29,7 @@ def test_dags_load_without_errors(dag_bag) -> None:
 
 def test_steps_run_in_the_right_order(dag_bag) -> None:
     dag = dag_bag.dags["eu_obligations"]
-    order = ["ingest", "parse", "extract", "check_with_llm", "transform"]
+    order = ["ingest", "link_flanders", "parse", "extract", "check_with_llm", "transform"]
     assert sorted(dag.task_ids) == sorted(order)
     for before, after in zip(order, order[1:]):
         assert dag.get_task(before).downstream_task_ids == {after}
