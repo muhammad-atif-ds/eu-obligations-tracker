@@ -10,6 +10,11 @@ how well the extraction rules work.
 probably too high. Until a person has checked the labels, they show how well the rules agree with
 Claude's reading of the law. After checking a row, correct it if needed and set `reviewed_by_human` to `True`.
 
+To check only the sentences that matter, run `streamlit run dashboard/review.py`. It shows the test
+sentences where the rules, the LLM and the label do not all agree (11 of 100), and saves each answer
+here, marked as checked by a person. Then recalculate the scores with
+`python -m src.extract.compare test`.
+
 ## What counts as an obligation?
 
 A sentence that requires someone to do something, or not to do something.

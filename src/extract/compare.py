@@ -14,6 +14,7 @@ has checked the labels) takes seconds.
 import json
 import logging
 import sys
+from pathlib import Path
 
 import pandas as pd
 
@@ -25,17 +26,25 @@ from src.utils.config import ROOT, load_settings
 logger = logging.getLogger(__name__)
 
 
+def answers_file(settings: dict, split: str) -> Path:
+    """The file with the LLM's saved answers for one part of the labelled sentences."""
+    model = settings["llm"]["model"].replace(":", "_")
+    return ROOT / "data" / "llm_trials" / f"{model}_prompt{PROMPT_VERSION}_{split}.jsonl"
+
+
+def read_saved_answers(path: Path) -> dict[str, dict]:
+    """The saved answers, keyed by sentence ID. Empty if there are none yet."""
+    if not path.exists():
+        return {}
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    return {row["sentence_id"]: row for row in rows}
+
+
 def llm_answers(labels: pd.DataFrame, settings: dict, split: str) -> dict[str, dict | None]:
     """Ask the LLM about every labelled sentence, reusing saved answers. Keyed by the text."""
-    model = settings["llm"]["model"]
-    folder = ROOT / "data" / "llm_trials"
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"{model.replace(':', '_')}_prompt{PROMPT_VERSION}_{split}.jsonl"
-    saved = {}
-    if path.exists():
-        for line in path.read_text(encoding="utf-8").splitlines():
-            row = json.loads(line)
-            saved[row["sentence_id"]] = row
+    path = answers_file(settings, split)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    saved = read_saved_answers(path)
 
     with path.open("a", encoding="utf-8") as file:
         for sentence in labels.itertuples():
