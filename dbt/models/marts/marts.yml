@@ -6,6 +6,10 @@ models:
     columns:
       - name: obligation_id
         data_tests: [unique, not_null]
+      - name: llm_is_obligation
+        description: True if the LLM agrees that this is an obligation, false if not, empty if not asked yet
+      - name: llm_reason
+        description: The LLM's short explanation of its decision
   - name: obligations_per_act
     description: One row per directive, with its number of obligations
     columns:

@@ -10,3 +10,5 @@ sources:
         description: One row per sentence, from the parsing step
       - name: obligations
         description: One row per sentence that the rules see as an obligation
+      - name: llm_answers
+        description: The saved answers of the local LLM, one per sentence. Never cleared.

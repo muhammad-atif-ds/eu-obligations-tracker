@@ -54,3 +54,23 @@ models:
         data_tests:
           - accepted_values:
               arguments: {values: [high, medium]}
+
+  - name: stg_llm_answers
+    description: The LLM's answer for each sentence the rules found
+    columns:
+      - name: sentence_id
+        data_tests: [unique, not_null]
+      - name: is_obligation
+        data_tests: [not_null]
+      - name: addressee
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [member_state, eu_institution, business, citizen, other]}
+      - name: obligation_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [reporting, record_keeping, permit, prohibition, other]}
+      - name: reason
+        data_tests: [not_null, not_blank]

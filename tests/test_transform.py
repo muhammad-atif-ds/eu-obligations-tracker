@@ -6,6 +6,7 @@ import sys
 import pandas as pd
 import pytest
 
+from src.extract.llm_run import save_answers
 from src.load.database import read_table, save_table
 from src.transform import run as transform
 from src.utils.config import ROOT
@@ -44,3 +45,34 @@ def test_loading_the_pipeline_does_not_load_dbt() -> None:
     """dbt changes the logging settings, so it may only be loaded when its step starts."""
     code = "import sys, main; sys.exit('dbt.cli.main' in sys.modules)"
     assert subprocess.run([sys.executable, "-c", code], cwd=ROOT).returncode == 0
+
+
+def test_the_llm_answer_is_joined_only_for_the_current_text(tmp_path) -> None:
+    database = tmp_path / "test.duckdb"
+    fill_raw_tables(database)
+    answer = {
+        "model": "fake",
+        "prompt_version": 2,
+        "is_obligation": False,
+        "addressee": "other",
+        "obligation_type": "other",
+        "action": None,
+        "deadline": None,
+        "reason": "A notification rule, not a duty.",
+        "seconds": 1.0,
+        "answered_at": pd.Timestamp("2026-01-01"),
+    }
+    answers = pd.DataFrame(
+        [
+            answer | {"sentence_id": "A-0001", "text": "Member States shall report on waste."},
+            answer | {"sentence_id": "A-0002", "text": "An older text of this sentence."},
+        ]
+    )
+    save_answers(database, answers)
+
+    transform.run({"paths": {"database": str(database)}})
+
+    obligations = read_table(database, "SELECT * FROM gold.obligations ORDER BY sentence_id")
+    assert obligations["llm_reason"][0] == "A notification rule, not a duty."
+    assert not obligations["llm_is_obligation"][0]  # rejected by the LLM, but kept and marked
+    assert pd.isna(obligations["llm_reason"][1])  # the answer was for an older text
