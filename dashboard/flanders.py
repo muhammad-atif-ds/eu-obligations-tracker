@@ -48,12 +48,14 @@ def show_domain_chart(flags: pd.DataFrame) -> None:
         st.info("No Flemish obligations go beyond the EU in this selection.")
         return
     counts = beyond.groupby(["domain", "verdict"]).size().reset_index(name="obligations")
+    # The largest domain first; sorting in pandas keeps each domain on its own row
+    order = beyond["domain"].value_counts().index.tolist()
     chart = (
         alt.Chart(counts)
         .mark_bar(size=22, stroke="white", strokeWidth=2)
         .encode(
-            y=alt.Y("domain:N", sort="-x", title=None),
-            x=alt.X("sum(obligations):Q", title="Flemish obligations that go beyond the EU"),
+            y=alt.Y("domain:N", sort=order, title=None),
+            x=alt.X("obligations:Q", stack=True, title="Flemish obligations that go beyond the EU"),
             color=alt.Color(
                 "verdict:N",
                 scale=alt.Scale(domain=BEYOND, range=[BLUE, ORANGE]),
@@ -66,7 +68,7 @@ def show_domain_chart(flags: pd.DataFrame) -> None:
                 alt.Tooltip("obligations:Q", title="Obligations", format=","),
             ],
         )
-        .properties(height=max(120, 50 * counts["domain"].nunique()))
+        .properties(height=60 * len(order) + 40)
     )
     st.altair_chart(chart, width="stretch")
 
@@ -104,8 +106,10 @@ def show_drill_down(flags: pd.DataFrame, links: pd.DataFrame) -> None:
         column_config={
             "law_title": st.column_config.TextColumn("Flemish law", width="large"),
             "law_type": "Type",
-            "date_made": "Made on",
-            "flags": st.column_config.NumberColumn("Go beyond the EU", help="Obligations"),
+            "date_made": st.column_config.DateColumn("Made on", format="YYYY-MM-DD"),
+            "flags": st.column_config.NumberColumn(
+                "Go beyond the EU", help="Obligations in the whole law, for all its directives"
+            ),
             "law_url": st.column_config.LinkColumn("Codex", display_text="Open"),
         },
         hide_index=True,
