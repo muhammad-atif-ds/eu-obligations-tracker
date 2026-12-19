@@ -2,15 +2,16 @@
 
 [![CI](https://github.com/muhammad-atif-ds/eu-obligations-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/muhammad-atif-ds/eu-obligations-tracker/actions/workflows/ci.yml)
 
-A data engineering pipeline that downloads EU environment directives from EUR-Lex, finds the
-sentences that create obligations, and shows them in a dashboard.
+A data engineering pipeline that downloads EU directives from EUR-Lex, finds the sentences that
+create obligations with text rules, checks each one with a local LLM, and shows them in a dashboard.
+It covers four policy areas: environment, energy, consumer protection and safety at work.
 
 The long-term goal is to compare them with Flemish law and find where it goes beyond what the EU
 requires ("gold-plating"). That comparison is planned for Phase 4.
 
 Results are **candidates for human review**, not legal advice.
 
-**Status:** Phase 1 (MVP) and Phase 2 (dbt, Airflow, Docker and CI) are complete. Phase 3 is in progress: a local LLM that checks and explains the obligations. See [PROJECT_TRACKER.md](PROJECT_TRACKER.md).
+**Status:** Phases 1–3 are built: the pipeline, its production setup (dbt, Airflow, Docker, CI) and a local LLM that checks and explains each obligation. One step is left in Phase 3: a person checks the test labels, so the scores become final. Phase 4, the comparison with Flemish law, comes next. See [PROJECT_TRACKER.md](PROJECT_TRACKER.md).
 
 ![Dashboard with filters, totals and obligations per year](docs/dashboard.png)
 
@@ -32,14 +33,18 @@ py -3.13 -m venv .venv
 | 1. Ingest | Downloads the list of directives and their texts | `data/bronze/` |
 | 2. Parse | Splits the texts into articles and sentences | `raw.acts`, `raw.sentences` |
 | 3. Extract | Finds obligations with text rules | `raw.obligations` |
-| 4. Transform | dbt cleans, joins and tests the tables | `silver` views, `gold.obligations`, `gold.obligations_per_act` |
+| 4. Check | A local LLM reads each obligation and gives its own answer and a reason | `raw.llm_answers` |
+| 5. Transform | dbt cleans, joins and tests the tables | `silver` views, `gold.obligations`, `gold.obligations_per_act` |
 
-All tables are in one DuckDB file, `data/tracker.duckdb`. The first run takes about
-4 minutes, because it waits 1 second between requests. Later runs only download new directives and
-take about 15 seconds. Use `--skip-download` to work offline with the files you already have.
+All tables are in one DuckDB file, `data/tracker.duckdb`. The check step needs the local LLM (see
+below). The first run is long: about 8 minutes of downloads and 2.5 hours of LLM questions. Every
+answer is saved, so later runs only ask about new sentences and take under a minute. Use
+`--skip-download` to work offline with the files you already have, or set `llm.enabled: false` in
+`config/settings.yaml` to run without the LLM.
 
 Each step can also run alone: `python -m src.ingest.run`, `python -m src.parse.run`,
-`python -m src.extract.run` and `python -m src.transform.run`. The settings are in `config/settings.yaml`.
+`python -m src.extract.run`, `python -m src.extract.llm_run` and `python -m src.transform.run`.
+The settings are in `config/settings.yaml`, including the policy areas: adding one is one line.
 
 ## How the tables are built
 
@@ -51,10 +56,12 @@ flowchart LR
     raw_acts[raw.acts] --> stg_acts
     raw_sentences[raw.sentences] --> stg_sentences
     raw_obligations[raw.obligations] --> stg_obligations
+    raw_answers[raw.llm_answers] --> stg_llm_answers
     subgraph silver
         stg_acts --> int[int_obligations_with_context]
         stg_sentences --> int
         stg_obligations --> int
+        stg_llm_answers --> int
     end
     subgraph gold
         obligations
@@ -66,7 +73,7 @@ flowchart LR
     obligations --> dashboard([Dashboard])
 ```
 
-dbt also runs 26 data tests, for example that IDs are unique and that every obligation belongs to an
+dbt also runs 35 data tests, for example that IDs are unique and that every obligation belongs to an
 existing sentence. If a test fails, the pipeline stops with an error. To create the documentation of
 all tables, run this and open `dbt/target/static_index.html`:
 
@@ -76,7 +83,7 @@ all tables, run this and open `dbt/target/static_index.html`:
 
 ## Run it every day with Airflow
 
-[Airflow](https://airflow.apache.org) runs the same four steps every day at 7:00, in Docker. It needs
+[Airflow](https://airflow.apache.org) runs the same five steps every day at 7:00, in Docker. It needs
 [Docker Desktop](https://www.docker.com/products/docker-desktop/). One command starts Airflow, the dashboard and the local LLM:
 
 ```powershell
@@ -90,7 +97,7 @@ http://localhost:8501.
 
 ```mermaid
 flowchart LR
-    ingest --> parse --> extract --> transform
+    ingest --> parse --> extract --> check_with_llm --> transform
 ```
 
 - A step that fails is tried again twice, 5 minutes apart.
@@ -102,30 +109,43 @@ Stop everything with `docker compose down`. DuckDB lets only one program use the
 being written, so if the dashboard reloads during a run (about 30 seconds), it shows an error.
 Reload it after the run.
 
-## A local LLM (in progress)
+## A local LLM
 
-[Ollama](https://ollama.com) runs the open model `qwen3:8b` on the laptop's NVIDIA GPU, in Docker. Nothing is sent to an
-outside service. For each sentence, the LLM answers in a fixed JSON format: is it an obligation, who
-must act, what kind, the action, the deadline, and a short reason. `src/extract/llm.py` checks every
-answer before it is used, and tries again if Ollama fails once.
+[Ollama](https://ollama.com) runs the open model `qwen3:8b` on the laptop's NVIDIA GPU, in Docker.
+Nothing is sent to an outside service. For every obligation the rules find, the LLM answers in a
+fixed JSON format: is it an obligation, who must act, what kind, the action, the deadline, and a
+short reason. `src/extract/llm.py` checks every answer before it is used.
 
-`docker compose up -d` starts Ollama and downloads the model the first time (about 5 GB). To try the
-LLM on the 200 development sentences and compare it with the rules:
+- **Saved answers:** `raw.llm_answers` is never cleared. A sentence is asked again only when its
+  text, the model or the prompt version changes.
+- **Speed:** 4 questions at once, 0.6 seconds per sentence on an 8 GB laptop GPU.
+- **Safe to stop:** answers are saved every 50 sentences, and the next run continues from there.
+  If Ollama fails, each question is tried 3 times; if it is down, the step stops with a clear error.
+- **Marked, not deleted:** when the LLM disagrees, the obligation stays, marked "Rejected" with the
+  LLM's reason, so a person can decide.
 
-```powershell
-.\.venv\Scripts\python.exe -m src.extract.try_llm qwen3:8b
-```
+The dashboard shows the rules and the LLM side by side, with a filter on the LLM's check, and a
+**Try it yourself** tab that sends any sentence to the rules and the LLM live.
 
-First results on those development sentences, with the second version of the instructions:
+To try the LLM on the 200 development sentences: `python -m src.extract.try_llm qwen3:8b`.
 
-| Method | Precision | Recall | Right addressee | Right type | Time per sentence |
-|---|---|---|---|---|---|
-| Rules | 0.99 | 0.98 | 0.98 | 0.93 | under 1 ms |
-| qwen3:8b | 0.94 | 0.94 | 0.93 | 0.87 | 1.6 s |
+### Rules or rules + LLM?
 
-The rules still score higher here, partly because the labels follow the same definition the rules
-were written for. The fair comparison, on the 100 test sentences after a person has checked them,
-comes in milestone M3.3. The LLM joins the pipeline in M3.2.
+On the 100 test sentences (not used to write the rules or the prompt):
+
+| Method | Precision | Recall | Right addressee | Right type |
+|---|---|---|---|---|
+| Rules only | 0.97 | 1.00 | 0.96 | 0.89 |
+| Rules, and the LLM must agree | 0.98 | 0.93 | 0.96 | 0.91 |
+| LLM alone (without the rules) | 0.90 | 0.93 | 0.94 | 0.83 |
+
+On these labels the LLM does not make the rules better: it removes 1 false alarm but also 4 real
+obligations. Most disagreements are definition questions. For "penalties shall be proportionate",
+the LLM says nobody has to act; the labels count it as a duty of the Member States. That is why the
+LLM marks obligations instead of deleting them: its "no", with a reason, points a reviewer to the
+8% of cases worth a second look. **The labels were made by an AI assistant and no person has
+checked them yet**, so these scores are preliminary. Recalculate with
+`python -m src.extract.compare test` (the LLM's answers are saved, so this takes seconds).
 
 ## Open the dashboard without Docker
 
@@ -137,18 +157,29 @@ Then open http://localhost:8501 in your browser.
 
 ## Results so far
 
-124 environment directives give 13,888 sentences and **8,459 candidate obligations**.
-
-Scores on 100 random sentences that were not used to write the rules:
-
-| Precision | Recall | Right addressee | Right type |
+| Policy area | Directives | Obligations (rules) | Confirmed by the LLM |
 |---|---|---|---|
-| 0.97 | 1.00 | 0.96 | 0.89 |
+| Environment | 124 | 8,459 | 7,814 (92%) |
+| Consumer protection | 74 | 3,048 | 2,763 (91%) |
+| Safety at work | 52 | 1,624 | 1,511 (93%) |
+| Energy | 8 | 1,197 | 1,099 (92%) |
+| **Total** | **258** | **14,328** | **13,187 (92%)** |
 
-**These scores are preliminary and probably too high.** An AI assistant (Claude) made both the rules
-and the labels, and no person has checked the labels yet. See
-[data/labels/README.md](data/labels/README.md). To calculate them again:
-`python -m src.extract.evaluate test`.
+A directive in two areas counts once, for the first: most energy directives are also environment
+directives. 5 very long sentences (over 4,000 characters) are not checked by the LLM.
+
+Time per step, in Airflow on one laptop:
+
+| Step | First run | Next day, nothing new |
+|---|---|---|
+| Ingest (download) | 8 min | 8 s |
+| Parse (23,463 sentences) | 26 s | 26 s |
+| Extract (rules) | 2 s | 2 s |
+| Check with the LLM | 2.5 h (14,328 questions) | 0 s |
+| Transform (dbt) | 14 s | 14 s |
+
+The database is 29 MB and the downloaded texts 80 MB. The rules' own scores are in the table
+above, under "Rules only".
 
 ## Known limits
 
@@ -156,13 +187,16 @@ and the labels, and no person has checked the labels yet. See
 - Texts are as first adopted. Later changes are in separate amending directives, so an obligation
   can be counted twice. The dashboard can hide amendments.
 - There is at most one obligation per sentence, also when a sentence has a list of duties.
+- The LLM needs an NVIDIA GPU. Without one, set `llm.enabled: false`: CI does the same, and tests
+  the LLM step with a fake LLM.
 - In about 4 of 10 obligations the sentence does not name who must act, for example "It shall be
   made public".
 
 ## How AI was used
 
 I set the goal, scope, tools and milestones. Claude Code, an AI coding assistant, wrote the code
-and tests from that plan, and labelled the sentences used for the scores. The working rules it
+and tests from that plan, and labelled the sentences used for the scores. The local LLM in the
+pipeline (`qwen3:8b`) is a separate, open model that runs on my laptop. The working rules it
 follows are in [CLAUDE.md](CLAUDE.md).
 
 ## Run the checks
@@ -182,7 +216,7 @@ docker compose run --rm --no-deps airflow-scheduler python -m pytest /opt/projec
 ## Explore the data
 
 Open `notebooks/01_explore_eurlex.ipynb` in VS Code, choose the `.venv` kernel and run all cells.
-It lists the EU environment directives that are in force. It needs an internet connection.
+It lists the EU environment directives that are in force (the exploration done before the first milestone). It needs an internet connection.
 
 ## Data source
 

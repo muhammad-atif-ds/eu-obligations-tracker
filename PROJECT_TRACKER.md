@@ -3,7 +3,7 @@
 **Goal:** Extract obligations from EU law (EUR-Lex), track new ones, and flag where Flanders goes beyond EU requirements (gold-plating).
 **Stack:** Python (regex) · DuckDB · Streamlit · dbt · Airflow · Ollama · Docker · GitHub Actions (all free / open source)
 **Started:** 2026-12-16
-**Last updated:** 2026-12-18
+**Last updated:** 2026-12-19
 
 ---
 
@@ -12,8 +12,8 @@
 | Item | Value |
 |---|---|
 | Current phase | Phase 3 — Smarter extraction |
-| Current milestone | M3.2 — LLM step in the pipeline (not started) |
-| Overall progress | 9 / 16 milestones |
+| Current milestone | M3.3 — waits only for a person to check the 100 test labels |
+| Overall progress | 11 / 16 milestones |
 | Open issues | 0 |
 
 **Status legend:** ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked
@@ -97,9 +97,9 @@
 | ID | Milestone | Status | Started | Done |
 |---|---|---|---|---|
 | M3.1 | Local LLM setup (Ollama) | ✅ | 2026-12-18 | 2026-12-18 |
-| M3.2 | LLM filtering + JSON extraction | ⬜ | | |
-| M3.3 | Accuracy comparison + LLM in the dashboard | ⬜ | | |
-| M3.4 | Expand to more policy domains | ⬜ | | |
+| M3.2 | LLM filtering + JSON extraction | ✅ | 2026-12-18 | 2026-12-18 |
+| M3.3 | Accuracy comparison + LLM in the dashboard | 🟨 | 2026-12-18 | |
+| M3.4 | Expand to more policy domains | ✅ | 2026-12-18 | 2026-12-19 |
 
 **M3.1 — Ollama setup**
 - [x] Install Ollama, test a 7–8B model on GPU *(3 models tested; chose `qwen3:8b`, 100% on the GPU)*
@@ -107,21 +107,21 @@
 - [x] Write and test prompts on sample sentences *(dev sentences only; the test set stays unseen until M3.3. Prompt version 2: precision 0.94, recall 0.94)*
 
 **M3.2 — LLM step in pipeline**
-- [ ] Filter false positives (yes/no)
-- [ ] Extract JSON: who / type / action / deadline, plus a short reason
-- [ ] Validate JSON output, cache results
-- [ ] LLM step on by default; a setting switches it off (for example in CI, which has no GPU)
+- [x] Filter false positives (yes/no) *(the LLM marks the obligations it disagrees with, with a reason; they are kept for review, not deleted)*
+- [x] Extract JSON: who / type / action / deadline, plus a short reason
+- [x] Validate JSON output, cache results *(`raw.llm_answers`, never cleared; asked again only when the text, model or prompt version changes)*
+- [x] LLM step on by default; a setting switches it off (for example in CI, which has no GPU) *(also a new Airflow task, `check_with_llm`)*
 
 **M3.3 — Accuracy comparison + LLM in the dashboard**
 - [ ] A person checks the 100 test labels, then recalculate the scores *(moved from M1.4)*
-- [ ] Rules-only vs rules + LLM on labelled set
-- [ ] Document results in README
-- [ ] Dashboard: rules and LLM side by side, with the LLM's reason
-- [ ] Dashboard: "try it yourself" box to test any sentence live
+- [x] Rules-only vs rules + LLM on labelled set *(`python -m src.extract.compare test`. Rules only: precision 0.97, recall 1.00; rules + LLM: 0.98, 0.93)*
+- [x] Document results in README
+- [x] Dashboard: rules and LLM side by side, with the LLM's reason
+- [x] Dashboard: "try it yourself" box to test any sentence live
 
 **M3.4 — More domains**
-- [ ] Add 2–3 extra domains
-- [ ] Check pipeline performance at larger volume
+- [x] Add 2–3 extra domains *(energy, consumer protection, safety at work: 258 directives, 14,328 obligations)*
+- [x] Check pipeline performance at larger volume *(first LLM run 2.5 h for 14,328 sentences; a run with nothing new takes under a minute)*
 
 ---
 
@@ -174,6 +174,10 @@
 | 12 | 2026-12-18 | M3.1 | The model trial lost its results: two dev sentences have the same text (a standard sentence used in two directives), so answers stored by text did not match the rows | Solved | Answers are stored per sentence ID and saved as they arrive, so a stopped run continues where it left off |
 | 13 | 2026-12-18 | M3.1 | Ollama sometimes answered once with a server error (500) | Solved | Each question is tried up to 3 times, with a test |
 | 14 | 2026-12-18 | M3.1 | Every LLM question took 2 seconds longer than needed | Solved | On Windows, "localhost" first tries IPv6, but Docker only listens on IPv4. The address is now 127.0.0.1, with a test: 3.8 s → 1.6 s per sentence |
+| 15 | 2026-12-18 | M3.2 | Asking 4 questions at once moved 20% of the model to the slow CPU | Solved | Each question now reserves 2,048 tokens instead of 4,096, so 4 fit in the GPU's 8 GB: 0.66 s per sentence. The 5 sentences too long for that are skipped and marked "not checked" |
+| 16 | 2026-12-18 | M3.2 | The model sometimes wrote the word "null" as a deadline | Solved | `validate()` turns "null" and empty text into an empty field, with a test |
+| 17 | 2026-12-18 | M3.2 | During the first full run, Ollama ran out of memory and restarted every few minutes | Solved | Its prompt cache (up to 8 GB) was larger than Docker's 7.7 GB. Switched off with `LLAMA_ARG_CACHE_RAM: 0`; retries now wait 5 and 15 s, long enough for a restart |
+| 18 | 2026-12-19 | M3.4 | Parsing failed for one older directive (31992L0002) | Solved | Its "Done at Brussels" line is in the same paragraph as the last article. The parser now finds it inside a paragraph too, with a test; the 13,888 environment sentences did not change |
 
 ---
 
@@ -196,3 +200,5 @@
 | 2026-12-17 | M2.2 done: Airflow runs the pipeline daily in Docker, with retries and failure alerts. A run takes about 30 s, and all tables are identical to before. Next: M2.3 CI. |
 | 2026-12-17 | M2.3 done: the dashboard starts with Airflow in Docker, and GitHub Actions runs lint, tests and the DAG tests on every push. First run green. Phase 2 complete. Next: Phase 3, M3.1. |
 | 2026-12-18 | M3.1 done: Ollama runs `qwen3:8b` on the GPU in Docker. Prompt version 2 reaches 0.94 precision and recall on the dev sentences, still below the rules. Next: M3.2, the LLM step in the pipeline. |
+| 2026-12-18 | M3.2 done: the LLM checks every obligation in Airflow (`check_with_llm`). First full run: 8,459 sentences in 90 minutes; the LLM confirms 92%. |
+| 2026-12-19 | M3.4 done: three more policy areas (258 directives, 14,328 obligations); only the 5,870 new sentences went to the LLM (58 minutes). M3.3 is built and documented, and waits only for a person to check the test labels. Next: that check, then Phase 4. |
