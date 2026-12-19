@@ -10,6 +10,11 @@ class FakeResponse:
         self.status_code = status_code
         self.content = content
         self.headers = {"Content-Type": content_type}
+        self.encoding = "utf-8"
+
+    @property
+    def text(self) -> str:
+        return self.content.decode(self.encoding)
 
     def json(self) -> dict:
         return json.loads(self.content)
