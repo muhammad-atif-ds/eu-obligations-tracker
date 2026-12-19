@@ -10,6 +10,8 @@ import streamlit as st
 # Streamlit starts in dashboard/, so add the project folder to find src/
 sys.path.insert(0, str(Path(__file__).parents[1]))
 
+from src.extract import llm  # noqa: E402
+from src.extract.rules import extract_obligation  # noqa: E402
 from src.load.database import read_table  # noqa: E402
 from src.utils.config import ROOT, load_settings  # noqa: E402
 
@@ -30,6 +32,9 @@ TYPE_NAMES = {
     "other": "Other",
 }
 
+# The LLM's check of each obligation the rules found
+CONFIRMED, REJECTED, NOT_CHECKED = "Confirmed", "Rejected", "Not checked yet"
+
 QUERY = "SELECT * FROM gold.obligations ORDER BY year_adopted DESC, sentence_id"
 
 
@@ -37,8 +42,12 @@ QUERY = "SELECT * FROM gold.obligations ORDER BY year_adopted DESC, sentence_id"
 def load_obligations(database: str) -> pd.DataFrame:
     """Read all obligations, with readable names for the categories."""
     data = read_table(Path(database), QUERY)
-    data["addressee"] = data["addressee"].map(ADDRESSEE_NAMES)
-    data["obligation_type"] = data["obligation_type"].map(TYPE_NAMES)
+    for column in ("addressee", "llm_addressee"):
+        data[column] = data[column].map(ADDRESSEE_NAMES)
+    for column in ("obligation_type", "llm_obligation_type"):
+        data[column] = data[column].map(TYPE_NAMES)
+    data["llm_check"] = data["llm_is_obligation"].map({True: CONFIRMED, False: REJECTED})
+    data["llm_check"] = data["llm_check"].fillna(NOT_CHECKED)
     return data
 
 
@@ -48,8 +57,14 @@ def choose_filters(data: pd.DataFrame) -> pd.DataFrame:
     domains = domain_box.multiselect("Domain", sorted(data["domain"].unique()))
     addressees = addressee_box.multiselect("Who must act", list(ADDRESSEE_NAMES.values()))
     types = type_box.multiselect("Type", list(TYPE_NAMES.values()))
-    search_box, amendment_box = st.columns([2, 1], vertical_alignment="bottom")
+    search_box, check_box, amendment_box = st.columns([2, 1, 1], vertical_alignment="bottom")
     word = search_box.text_input("Search in the text", placeholder="for example: waste")
+    checks = check_box.multiselect(
+        "LLM check",
+        [CONFIRMED, REJECTED, NOT_CHECKED],
+        help="The rules find the candidates. The local LLM then reads each one and says whether "
+        "it agrees that it is an obligation.",
+    )
     with_amendments = amendment_box.toggle(
         "Include amendments",
         value=True,
@@ -65,6 +80,8 @@ def choose_filters(data: pd.DataFrame) -> pd.DataFrame:
         data = data[data["obligation_type"].isin(types)]
     if word:
         data = data[data["text"].str.contains(word, case=False, regex=False)]
+    if checks:
+        data = data[data["llm_check"].isin(checks)]
     if not with_amendments:
         data = data[~data["is_amendment"]]
     return data
@@ -72,11 +89,12 @@ def choose_filters(data: pd.DataFrame) -> pd.DataFrame:
 
 def show_numbers(data: pd.DataFrame) -> None:
     """Show the main numbers for the current selection."""
-    boxes = st.columns(4)
+    boxes = st.columns(5)
     boxes[0].metric("Candidate obligations", f"{len(data):,}")
-    boxes[1].metric("Directives", data["celex_id"].nunique())
-    boxes[2].metric("Reporting duties", f"{(data['obligation_type'] == 'Reporting').sum():,}")
-    boxes[3].metric("With a deadline", f"{data['deadline_text'].notna().sum():,}")
+    boxes[1].metric("Confirmed by the LLM", f"{(data['llm_check'] == CONFIRMED).sum():,}")
+    boxes[2].metric("Directives", data["celex_id"].nunique())
+    boxes[3].metric("Reporting duties", f"{(data['obligation_type'] == 'Reporting').sum():,}")
+    boxes[4].metric("With a deadline", f"{data['deadline_text'].notna().sum():,}")
 
 
 def show_year_chart(data: pd.DataFrame) -> None:
@@ -131,9 +149,11 @@ def show_category_chart(data: pd.DataFrame, column: str, title: str) -> None:
 def show_table(data: pd.DataFrame) -> None:
     """Show the obligations themselves, with a link to the law."""
     st.subheader("The obligations")
+    st.caption("The rules and the LLM side by side. Columns marked LLM are the LLM's answer.")
     st.dataframe(
         data[
             ["text", "addressee", "obligation_type", "deadline_text", "confidence"]
+            + ["llm_check", "llm_reason", "llm_addressee", "llm_obligation_type", "llm_action"]
             + ["year_adopted", "celex_id", "article_no", "url"]
         ],
         column_config={
@@ -144,6 +164,11 @@ def show_table(data: pd.DataFrame) -> None:
             "confidence": st.column_config.TextColumn(
                 "Confidence", help="High when the sentence names who must act"
             ),
+            "llm_check": "LLM check",
+            "llm_reason": st.column_config.TextColumn("LLM: why", width="large"),
+            "llm_addressee": "LLM: who",
+            "llm_obligation_type": "LLM: type",
+            "llm_action": "LLM: action",
             "year_adopted": st.column_config.NumberColumn("Year", format="%d"),
             "celex_id": "CELEX",
             "article_no": "Article",
@@ -153,25 +178,12 @@ def show_table(data: pd.DataFrame) -> None:
     )
 
 
-def main() -> None:
-    """Build the page."""
-    st.set_page_config(page_title="EU Obligations Tracker", layout="wide")
-    st.title("EU Obligations Tracker")
-    st.caption(
-        "Obligations found by simple text rules in EU directives that are in force. "
-        "These are candidates for human review, not legal advice."
-    )
-
-    database = ROOT / load_settings()["paths"]["database"]
-    if not database.exists():
-        st.error("No data yet. Run `python main.py` first.")
-        st.stop()
-
-    selection = choose_filters(load_obligations(str(database)))
+def show_overview(data: pd.DataFrame) -> None:
+    """The filters, numbers, charts and table of all obligations."""
+    selection = choose_filters(data)
     if selection.empty:
         st.info("No obligations match these filters.")
-        st.stop()
-
+        return
     show_numbers(selection)
     show_year_chart(selection)
     left, right = st.columns(2)
@@ -180,6 +192,71 @@ def main() -> None:
     with right:
         show_category_chart(selection, "obligation_type", "Type of obligation")
     show_table(selection)
+
+
+def show_try_box(settings: dict) -> None:
+    """Let a visitor type any sentence, and show what the rules and the LLM make of it."""
+    st.subheader("Try any sentence")
+    sentence = st.text_area(
+        "A sentence from a law",
+        value="By 31 March 2027, Member States shall report to the Commission on their progress.",
+    )
+    if not st.button("Check it", type="primary") or not sentence.strip():
+        return
+
+    rules_box, llm_box = st.columns(2)
+    with rules_box:
+        st.markdown("**The rules**")
+        found = extract_obligation(sentence)
+        if found:
+            st.success("An obligation")
+            st.write(f"Who must act: {ADDRESSEE_NAMES[found['addressee']]}")
+            st.write(f"Type: {TYPE_NAMES[found['obligation_type']]}")
+            st.write(f"Deadline: {found['deadline_text'] or 'none'}")
+        else:
+            st.info("Not an obligation")
+    with llm_box:
+        st.markdown(f"**The LLM** ({settings.get('llm', {}).get('model', 'switched off')})")
+        if not settings.get("llm", {}).get("enabled"):
+            st.warning("The LLM is switched off in config/settings.yaml.")
+            return
+        try:
+            with st.spinner("Asking the local LLM..."):
+                answer = llm.ask(sentence, settings)
+        except llm.LlmError as error:
+            st.warning(f"No answer from the LLM: {error}")
+            return
+        if answer["is_obligation"]:
+            st.success("An obligation")
+            st.write(f"Who must act: {ADDRESSEE_NAMES[answer['addressee']]}")
+            st.write(f"Type: {TYPE_NAMES[answer['obligation_type']]}")
+            st.write(f"Action: {answer['action'] or 'not given'}")
+            st.write(f"Deadline: {answer['deadline'] or 'none'}")
+        else:
+            st.info("Not an obligation")
+        st.caption(f"Why: {answer['reason']} ({answer['seconds']} s)")
+
+
+def main() -> None:
+    """Build the page."""
+    st.set_page_config(page_title="EU Obligations Tracker", layout="wide")
+    st.title("EU Obligations Tracker")
+    st.caption(
+        "Obligations in EU directives that are in force, found by text rules and checked by a "
+        "local LLM. These are candidates for human review, not legal advice."
+    )
+
+    settings = load_settings()
+    database = ROOT / settings["paths"]["database"]
+    if not database.exists():
+        st.error("No data yet. Run `python main.py` first.")
+        st.stop()
+
+    overview, try_it = st.tabs(["Obligations", "Try it yourself"])
+    with overview:
+        show_overview(load_obligations(str(database)))
+    with try_it:
+        show_try_box(settings)
 
 
 main()

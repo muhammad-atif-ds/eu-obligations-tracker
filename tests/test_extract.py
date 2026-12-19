@@ -3,6 +3,7 @@
 import pandas as pd
 import pytest
 
+from src.extract.compare import compare
 from src.extract.evaluate import evaluate
 from src.extract.rules import extract_obligation
 from src.extract.run import find_obligations
@@ -84,3 +85,28 @@ def test_evaluate_counts_errors() -> None:
     scores = evaluate(labels)
     assert (scores["precision"], scores["recall"]) == (0.5, 0.5)
     assert scores["addressee_accuracy"] == 1
+
+
+def test_compare_scores_rules_with_and_without_the_llm() -> None:
+    labels = pd.DataFrame(
+        {
+            "text": [
+                "Member States shall report on waste.",  # a duty: rules and LLM agree
+                "Article 3 shall be replaced by the following.",  # an edit to a law: no duty
+                "The operator shall notify the authority.",  # a duty, but the LLM says no
+            ],
+            "is_obligation": [True, False, True],
+            "addressee": ["member_state", "other", "business"],
+            "obligation_type": ["reporting", "other", "reporting"],
+        }
+    )
+    yes = {"is_obligation": True, "addressee": "member_state", "obligation_type": "reporting"}
+    answers = {
+        labels["text"][0]: yes,
+        labels["text"][1]: None,  # no answer: counts as "no"
+        labels["text"][2]: yes | {"is_obligation": False},
+    }
+    scores = compare(labels, answers)
+    assert scores.loc["Rules only", "recall"] == 1
+    assert scores.loc["Rules + LLM check", "false_negatives"] == 1  # the LLM threw one away
+    assert scores.loc["LLM alone", "true_positives"] == 1
