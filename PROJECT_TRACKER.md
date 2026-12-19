@@ -12,8 +12,8 @@
 | Item | Value |
 |---|---|
 | Current phase | Phase 4 — Flanders impact |
-| Current milestone | M4.1 — Link EU directives to Belgian/Flemish measures (not started) |
-| Overall progress | 12 / 16 milestones |
+| Current milestone | M4.2 — Gold-plating detection (not started) |
+| Overall progress | 13 / 16 milestones |
 | Open issues | 0 |
 
 **Status legend:** ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked
@@ -130,15 +130,15 @@
 
 | ID | Milestone | Status | Started | Done |
 |---|---|---|---|---|
-| M4.1 | Link EU directives to Belgian/Flemish measures | ⬜ | | |
+| M4.1 | Link EU directives to Belgian/Flemish measures | ✅ | 2026-12-19 | 2026-12-19 |
 | M4.2 | Gold-plating detection | ⬜ | | |
 | M4.3 | Impact dashboard | ⬜ | | |
 | M4.4 | Final polish & write-up | ⬜ | | |
 
 **M4.1 — Linking**
-- [ ] Fetch national implementing measures (Belgium) from EUR-Lex
-- [ ] Fetch matching Flemish laws (Codex Vlaanderen)
-- [ ] Mapping table: directive ↔ Flemish law
+- [x] Fetch national implementing measures (Belgium) from EUR-Lex *(1,724 measures for 227 of 258 directives)*
+- [x] Fetch matching Flemish laws (Codex Vlaanderen) *(open API; 416 of 747 Dutch measures found, 236 Flemish laws downloaded with full text)*
+- [x] Mapping table: directive ↔ Flemish law *(`gold.directive_flemish_laws`: 65 directives, 341 pairs)*
 
 **M4.2 — Gold-plating detection**
 - [ ] Compare EU obligation vs Flemish obligation
@@ -179,6 +179,8 @@
 | 16 | 2026-12-18 | M3.2 | The model sometimes wrote the word "null" as a deadline | Solved | `validate()` turns "null" and empty text into an empty field, with a test |
 | 17 | 2026-12-18 | M3.2 | During the first full run, Ollama ran out of memory and restarted every few minutes | Solved | Its prompt cache (up to 8 GB) was larger than Docker's 7.7 GB. Switched off with `LLAMA_ARG_CACHE_RAM: 0`; retries now wait 5 and 15 s, long enough for a restart |
 | 18 | 2026-12-19 | M3.4 | Parsing failed for one older directive (31992L0002) | Solved | Its "Done at Brussels" line is in the same paragraph as the last article. The parser now finds it inside a paragraph too, with a test; the 13,888 environment sentences did not change |
+| 19 | 2026-12-19 | M4.1 | EUR-Lex gives no Codex ID for a Belgian measure, and its reference numbers are messy | Solved | Look up the NUMAC when there is one, else take the date from the title and keep the Codex law of that day whose title shares at least 80% of its words. Matches under 90% were checked by hand |
+| 20 | 2026-12-19 | M4.1 | The first query found Belgian measures for only 55 directives, none after 2020 | Solved | EUR-Lex uses a different link for newer measures (`..._implements_resource_legal`). The query asks for both: 227 directives |
 
 ---
 
@@ -204,3 +206,4 @@
 | 2026-12-18 | M3.2 done: the LLM checks every obligation in Airflow (`check_with_llm`). First full run: 8,459 sentences in 90 minutes; the LLM confirms 92%. |
 | 2026-12-19 | M3.4 done: three more policy areas (258 directives, 14,328 obligations); only the 5,870 new sentences went to the LLM (58 minutes). M3.3 is built and documented, and waits only for a person to check the test labels. Next: that check, then Phase 4. |
 | 2026-12-19 | M3.3 done and Phase 3 complete (v0.3.0). The 11 disputed test sentences are on a review page for a domain expert; the scores stay preliminary until then. Next: Phase 4, M4.1. |
+| 2026-12-19 | M4.1 done: a new link step finds the Flemish laws for each directive (EUR-Lex measures + Codex Vlaanderen API): 236 Flemish laws for 65 directives, with full texts. Next: M4.2, comparing obligations. |

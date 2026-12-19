@@ -59,8 +59,8 @@ No paid APIs or cloud services. Everything must run on one laptop (Windows, NVID
 - **EUR-Lex / CELLAR SPARQL endpoint:** `https://publications.europa.eu/webapi/rdf/sparql`
   Use it for act metadata (CELEX number, title, date, type, subject/EuroVoc domain).
 - **EUR-Lex full texts:** download per CELEX number (HTML or Formex XML).
-- **National implementing measures (Belgium):** available via EUR-Lex (Phase 4).
-- **Flemish legislation:** Codex Vlaanderen (Phase 4). Check which open data access it offers before building.
+- **National implementing measures (Belgium):** the same SPARQL endpoint (`cdm:measure_national_implementing_*`).
+- **Flemish legislation:** Codex Vlaanderen open data API, `https://codex.opendata.api.vlaanderen.be/api` (free, no key). Full text of each law as JSON.
 
 **Rules for fetching:**
 - Be polite: rate-limit requests (e.g. 1 request/second) and retry with backoff.
@@ -143,7 +143,11 @@ eu-obligations-tracker/
 - **obligations**: `obligation_id` (PK), `sentence_id` (FK), `celex_id` (FK), `addressee` (member_state / business / citizen / other), `obligation_type` (reporting / permit / record_keeping / prohibition / other), `deadline_text`, `method` (rule / llm), `confidence`
 - **llm_answers**: `sentence_id` (PK), `text`, `model`, `prompt_version`, `is_obligation`, `addressee`, `obligation_type`, `action`, `deadline`, `reason`, `seconds`, `answered_at`. The LLM's check of each rule obligation. Never cleared: a sentence is asked again only when its text, the model or the prompt version changes
 
-Later (Phase 4): **flemish_measures**, **directive_measure_map**, **goldplating_flags**.
+- **belgian_measures**: `measure_id` + `celex_id` (one law can implement several directives), `title`, `act_type`, `date_document`, the references, and `codex_id`, `found_by` (numac / date and title), `word_overlap` when found in Codex
+- **flemish_laws**: `codex_id` (PK), `title`, `law_type`, `date_made`, `date_published`, `numac`, `is_federal`, `in_force`, `url`
+- dbt mart **directive_flemish_laws**: one row per directive and Flemish (not federal) law
+
+Later (Phase 4): **goldplating_flags**.
 
 ---
 

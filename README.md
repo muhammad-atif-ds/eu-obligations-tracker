@@ -31,18 +31,20 @@ py -3.13 -m venv .venv
 | Step | What it does | Result |
 |---|---|---|
 | 1. Ingest | Downloads the list of directives and their texts | `data/bronze/` |
-| 2. Parse | Splits the texts into articles and sentences | `raw.acts`, `raw.sentences` |
-| 3. Extract | Finds obligations with text rules | `raw.obligations` |
-| 4. Check | A local LLM reads each obligation and gives its own answer and a reason | `raw.llm_answers` |
-| 5. Transform | dbt cleans, joins and tests the tables | `silver` views, `gold.obligations`, `gold.obligations_per_act` |
+| 2. Link | Finds the Flemish laws that put each directive into Flemish law | `raw.belgian_measures`, `raw.flemish_laws` |
+| 3. Parse | Splits the texts into articles and sentences | `raw.acts`, `raw.sentences` |
+| 4. Extract | Finds obligations with text rules | `raw.obligations` |
+| 5. Check | A local LLM reads each obligation and gives its own answer and a reason | `raw.llm_answers` |
+| 6. Transform | dbt cleans, joins and tests the tables | `silver` views, `gold.obligations`, `gold.obligations_per_act`, `gold.directive_flemish_laws` |
 
 All tables are in one DuckDB file, `data/tracker.duckdb`. The check step needs the local LLM (see
 below). The first run is long: about 8 minutes of downloads and 2.5 hours of LLM questions. Every
 answer is saved, so later runs only ask about new sentences and take under a minute. Use
-`--skip-download` to work offline with the files you already have, or set `llm.enabled: false` in
+`--skip-download` to work offline with the files and Flemish laws you already have, or set `llm.enabled: false` in
 `config/settings.yaml` to run without the LLM.
 
-Each step can also run alone: `python -m src.ingest.run`, `python -m src.parse.run`,
+Each step can also run alone: `python -m src.ingest.run`, `python -m src.ingest.flanders`,
+`python -m src.parse.run`,
 `python -m src.extract.run`, `python -m src.extract.llm_run` and `python -m src.transform.run`.
 The settings are in `config/settings.yaml`, including the policy areas: adding one is one line.
 
@@ -57,23 +59,31 @@ flowchart LR
     raw_sentences[raw.sentences] --> stg_sentences
     raw_obligations[raw.obligations] --> stg_obligations
     raw_answers[raw.llm_answers] --> stg_llm_answers
+    raw_measures[raw.belgian_measures] --> stg_belgian_measures
+    raw_laws[raw.flemish_laws] --> stg_flemish_laws
     subgraph silver
         stg_acts --> int[int_obligations_with_context]
         stg_sentences --> int
         stg_obligations --> int
         stg_llm_answers --> int
+        stg_belgian_measures
+        stg_flemish_laws
     end
     subgraph gold
         obligations
         per_act[obligations_per_act]
+        links[directive_flemish_laws]
     end
+    stg_belgian_measures --> links
+    stg_flemish_laws --> links
+    stg_acts --> links
     int --> obligations
     int --> per_act
     stg_acts --> per_act
     obligations --> dashboard([Dashboard])
 ```
 
-dbt also runs 35 data tests, for example that IDs are unique and that every obligation belongs to an
+dbt also runs 48 data tests, for example that IDs are unique and that every obligation belongs to an
 existing sentence. If a test fails, the pipeline stops with an error. To create the documentation of
 all tables, run this and open `dbt/target/static_index.html`:
 
@@ -83,7 +93,7 @@ all tables, run this and open `dbt/target/static_index.html`:
 
 ## Run it every day with Airflow
 
-[Airflow](https://airflow.apache.org) runs the same five steps every day at 7:00, in Docker. It needs
+[Airflow](https://airflow.apache.org) runs the same six steps every day at 7:00, in Docker. It needs
 [Docker Desktop](https://www.docker.com/products/docker-desktop/). One command starts Airflow, the dashboard and the local LLM:
 
 ```powershell
@@ -97,7 +107,7 @@ http://localhost:8501.
 
 ```mermaid
 flowchart LR
-    ingest --> parse --> extract --> check_with_llm --> transform
+    ingest --> link_flanders --> parse --> extract --> check_with_llm --> transform
 ```
 
 - A step that fails is tried again twice, 5 minutes apart.
@@ -157,6 +167,37 @@ It saves each answer in the label file, marked as checked by a person. Then
 `python -m src.extract.compare test` recalculates the scores in seconds, because the LLM's answers
 are saved.
 
+## Linking directives to Flemish law
+
+To see where Flanders goes beyond the EU, we first need to know which Flemish law belongs to which
+directive. The link step finds them in two free, open sources:
+
+1. **EUR-Lex** lists, for each directive, the laws that each EU country used to put it into
+   national law ("national implementing measures"). For Belgium these come from all its
+   governments: federal, Flemish, Walloon and Brussels.
+2. **[Codex Vlaanderen](https://codex.vlaanderen.be)**, the database of Flemish law, has an
+   [open API](https://codex.opendata.api.vlaanderen.be/docs/) with the full text of each law.
+
+EUR-Lex gives no link to Codex, only a title, a date and a reference. So each Dutch title is looked
+up in Codex: by its NUMAC number (the Belgian Official Journal's ID) when the reference has one,
+otherwise by the date in the title. Codex lists all laws of a day, and the one whose title shares
+at least 80% of its words with the EUR-Lex title is kept. Right matches share 80–100% of their
+words; wrong ones at most about 65%. Every match under 90% was checked by hand. Each measure is
+looked up only once: the results are saved in `data/bronze/codex/found.json`.
+
+| | Count |
+|---|---|
+| Belgian measures for our 258 directives | 1,724, for 227 directives |
+| Of which with a Dutch title | 747 |
+| Found in Codex | 416 (33 by NUMAC, the rest by date and title) |
+| Flemish laws (decrees and orders of the Flemish Government) | **236**, of which 212 still in force |
+| Directives linked to at least one Flemish law | **65** (61 environment, 3 energy, 1 safety at work) |
+
+Most Dutch titles that are not found are federal laws or Brussels laws, which are not in Codex.
+Consumer protection and safety at work are mostly federal matters in Belgium: 111 of their 126
+directives have Belgian measures, but almost none are Flemish. The full text of each Flemish law
+(87 MB in all) is saved in `data/bronze/codex/laws/` for the next step, the comparison.
+
 ## Open the dashboard without Docker
 
 ```powershell
@@ -183,6 +224,7 @@ Time per step, in Airflow on one laptop:
 | Step | First run | Next day, nothing new |
 |---|---|---|
 | Ingest (download) | 8 min | 8 s |
+| Link to Flemish law | 11 min | 10 s |
 | Parse (23,463 sentences) | 26 s | 26 s |
 | Extract (rules) | 2 s | 2 s |
 | Check with the LLM | 2.5 h (14,328 questions) | 0 s |
@@ -201,6 +243,9 @@ above, under "Rules only".
   the LLM step with a fake LLM.
 - In about 4 of 10 obligations the sentence does not name who must act, for example "It shall be
   made public".
+- About half of the linked Flemish laws (116 of 236) only change an older law ("tot wijziging
+  van ..."). The older law itself is only linked if Belgium reported it to EUR-Lex.
+- The links are only as complete as what Belgium reported to the EU.
 
 ## How AI was used
 
@@ -231,4 +276,5 @@ It lists the EU environment directives that are in force (the exploration done b
 ## Data source
 
 Metadata and texts come from the Publications Office of the EU (CELLAR), through its public
-SPARQL endpoint and download service.
+SPARQL endpoint and download service. Flemish laws come from the open data API of Codex
+Vlaanderen, by the Flemish government.
